@@ -1,0 +1,307 @@
+﻿/* Teacher Dashboard Theme - Matching Principal Dashboard Design Exactly */
+
+.teacher-role-shell {
+  --rp-bg: #f4f7f5;
+  --rp-panel: #ffffff;
+  --rp-panel-2: #f9faf9;
+  --rp-border: #e1e9e4;
+  --rp-text: #18352b;
+  --rp-muted: #6d7c75;
+  --rp-green: #2d8e6a;
+  --rp-green-soft: rgba(45,142,106,.14);
+  
+  background: var(--rp-bg) !important;
+  color: var(--rp-text) !important;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  min-height: 100vh;
+  display: flex;
+}
+
+.teacher-role-shell > .platform-sidebar {
+  background: #0a7c59 !important;
+  color: #fff !important;
+  border: 0 !important;
+  box-shadow: 2px 0 14px rgba(10, 124, 89, 0.08);
+  padding: 0 12px 14px !important;
+  width: 264px;
+  height: 100vh;
+}
+
+.teacher-role-shell .platform-brand {
+  min-height: 92px;
+  padding: 16px 8px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+.teacher-role-shell .platform-brand-icon {
+  width: 42px;
+  height: 42px;
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #fff !important;
+  border-radius: 10px;
+}
+
+.teacher-role-shell .platform-brand strong {
+  color: #fff !important;
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.teacher-role-shell .platform-brand small {
+  color: rgba(255, 255, 255, 0.74) !important;
+  font-size: 11px;
+}
+
+.teacher-role-shell .platform-nav-label {
+  color: rgba(255, 255, 255, 0.62) !important;
+  padding: 18px 10px 8px !important;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.teacher-role-shell .platform-sidebar nav button {
+  color: rgba(255, 255, 255, 0.86) !important;
+  border-radius: 8px !important;
+  min-height: 43px;
+  padding: 11px 12px !important;
+  font-weight: 550;
+}
+
+.teacher-role-shell .platform-sidebar nav button:hover {
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.teacher-role-shell .platform-sidebar nav button.active {
+  color: #065c41 !important;
+  background: #fff !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+}
+
+.teacher-role-shell .platform-sidebar nav button.active em {
+  color: #065c41 !important;
+  background: rgba(45,142,106,.14) !important;
+}
+
+.teacher-role-shell .platform-sidebar-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+.teacher-role-shell .platform-user-avatar {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #fff !important;
+}
+
+.teacher-role-shell .platform-user strong,
+.teacher-role-shell .platform-user small {
+  color: #fff !important;
+}
+
+.teacher-role-shell .platform-sidebar .platform-signout {
+  color: rgba(255, 255, 255, 0.85) !important;
+  border-radius: 8px;
+}
+
+.teacher-role-shell .platform-sidebar .platform-signout:hover {
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.teacher-role-shell .platform-close-nav {
+  color: #fff !important;
+}
+
+.teacher-role-shell .platform-main {
+  flex: 1;
+  min-width: 0;
+  background: var(--rp-bg);
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.teacher-role-shell .platform-topbar {
+  background: var(--rp-panel);
+  border-bottom: 1px solid var(--rp-border);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: -20px -20px 20px -20px;
+}
+
+.teacher-role-shell .platform-topbar h1 {
+  color: var(--rp-text) !important;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.teacher-role-shell .platform-topbar span {
+  color: var(--rp-muted) !important;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.teacher-role-shell .platform-menu-toggle {
+  display: none;
+  background: var(--rp-green-soft);
+  color: var(--rp-green);
+  border-radius: 8px;
+  padding: 8px;
+  border: none;
+  cursor: pointer;
+}
+
+.teacher-role-shell .platform-menu-toggle:hover {
+  background: rgba(45,142,106,.24);
+}
+
+.teacher-role-shell .teacher-header-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.teacher-role-shell .teacher-header-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--rp-border);
+  border-radius: 8px;
+  background: var(--rp-panel);
+  color: var(--rp-muted);
+  cursor: pointer;
+}
+
+.teacher-role-shell .teacher-header-icon:hover {
+  background: var(--rp-green-soft);
+  color: var(--rp-green);
+}
+
+.teacher-role-shell .teacher-header-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-left: 12px;
+  border-left: 1px solid var(--rp-border);
+}
+
+.teacher-role-shell .teacher-header-user > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--rp-green-soft);
+  color: var(--rp-green);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.teacher-role-shell .teacher-header-user > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.teacher-role-shell .teacher-header-user strong {
+  color: var(--rp-text);
+  font-size: 11px;
+}
+
+.teacher-role-shell .teacher-header-user small {
+  color: var(--rp-muted);
+  font-size: 10px;
+}
+
+.teacher-role-shell .teacher-content {
+  padding: 0;
+}
+
+.teacher-role-shell .btn-primary {
+  background: var(--rp-green) !important;
+  color: white !important;
+  border-color: var(--rp-green) !important;
+}
+
+.teacher-role-shell .btn-primary:hover:not(:disabled) {
+  background: #0a7c59 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(45, 142, 106, 0.3);
+}
+
+.teacher-role-shell .btn-outline:hover {
+  background: var(--rp-green-soft);
+  border-color: var(--rp-green);
+  color: var(--rp-green);
+}
+
+.teacher-role-shell .card {
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-border);
+}
+
+.teacher-role-shell .card-title {
+  color: var(--rp-text);
+}
+
+.teacher-role-shell .stat-card {
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-border);
+}
+
+.teacher-role-shell .stat-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+}
+
+.teacher-role-shell .badge-green {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.teacher-role-shell .progress-fill {
+  background: var(--rp-green) !important;
+}
+
+.teacher-role-shell .alert-danger {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+@media (max-width: 768px) {
+  .teacher-role-shell > .platform-sidebar {
+    width: min(280px, 86vw);
+    transform: translateX(-100%);
+  }
+
+  .teacher-role-shell > .platform-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .teacher-role-shell .platform-main {
+    padding: 16px;
+  }
+
+  .teacher-role-shell .platform-menu-toggle {
+    display: flex !important;
+  }
+}
+
+.teacher-role-shell .platform-nav-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 998;
+  backdrop-filter: blur(2px);
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .teacher-role-shell .platform-nav-scrim {
+    display: block;
+  }
+}

@@ -190,16 +190,17 @@ model Student {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  parentLinks  ParentStudent[]
-  attendance   Attendance[]
-  submissions  HomeworkSubmission[]
-  results      Result[]
-  fees         FeePayment[]
-  certificates Certificate[]
-  leaves       LeaveRequest[]
-  routeAssignments StudentRouteAssignment[]
-  pickupLogs   StudentPickupLog[]
+  user                   User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentLinks            ParentStudent[]
+  attendance             Attendance[]
+  submissions            HomeworkSubmission[]
+  results                Result[]
+  fees                   FeePayment[]
+  certificates           Certificate[]
+  leaves                 LeaveRequest[]
+  routeAssignments       StudentRouteAssignment[]
+  pickupLogs             StudentPickupLog[]
+  transportNotifications TransportNotification[]
 
   @@map("students")
 }
@@ -641,25 +642,29 @@ model Bus {
 
 // Bus trips
 model Trip {
-  id          String   @id @default(uuid())
-  busId       String
-  routeName   String
-  startTime   DateTime
-  endTime     DateTime?
-  status      String   @default("SCHEDULED") // SCHEDULED, IN_PROGRESS, COMPLETED, DELAYED, CANCELLED
-  delayMinutes Int?
-  remarks     String?
-  currentLatitude  Float?
-  currentLongitude Float?
-  lastLocationUpdate DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                   String   @id @default(uuid())
+  busId                String
+  routeId              String?
+  routeName            String
+  startTime            DateTime
+  endTime              DateTime?
+  status               String   @default("SCHEDULED") // SCHEDULED, IN_PROGRESS, COMPLETED, DELAYED, CANCELLED
+  delayMinutes         Int?
+  remarks              String?
+  currentLatitude      Float?
+  currentLongitude     Float?
+  lastLocationUpdate   DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
 
-  bus Bus @relation(fields: [busId], references: [id], onDelete: Cascade)
-  locationHistory BusLocationHistory[]
-  pickupLogs StudentPickupLog[]
+  bus                  Bus                        @relation(fields: [busId], references: [id], onDelete: Cascade)
+  route                BusRoute?                  @relation(fields: [routeId], references: [id], onDelete: SetNull)
+  locationHistory      BusLocationHistory[]
+  pickupLogs           StudentPickupLog[]
+  transportNotifications TransportNotification[]
 
   @@index([busId, startTime])
+  @@index([routeId])
   @@index([status])
   @@map("trips")
 }
@@ -781,46 +786,56 @@ model Driver {
 
 // Bus routes with pickup points
 model BusRoute {
-  id          String   @id @default(uuid())
-  routeNumber String   @unique
-  routeName   String
-  busId       String
-  driverId    String?
-  schoolId    String
-  startPoint  String
-  endPoint    String
-  distance    Float?   // in kilometers
-  duration    Int?     // estimated duration in minutes
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id             String      @id @default(uuid())
+  routeNumber    String      @unique
+  routeName      String
+  busId          String
+  driverId       String?
+  schoolId       String
+  startPoint     String
+  endPoint       String
+  distance       Float?      // in kilometers
+  duration       Int?        // estimated duration in minutes
+  status         RouteStatus @default(DRAFT)
+  createdBy      String?     // Driver who created it
+  isActive       Boolean     @default(true)
+  isPublished    Boolean     @default(false)
+  publishedAt    DateTime?
+  rejectionNotes String?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 
-  driver       Driver?       @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  driver       Driver?                  @relation(fields: [driverId], references: [id], onDelete: SetNull)
   pickupPoints PickupPoint[]
   students     StudentRouteAssignment[]
+  submission   RouteSubmission?
+  trips        Trip[]
 
   @@index([schoolId, isActive])
+  @@index([schoolId, status])
   @@index([busId])
   @@index([driverId])
+  @@index([createdBy])
   @@map("bus_routes")
 }
 
 // Pickup/drop-off points along a route
 model PickupPoint {
-  id          String   @id @default(uuid())
-  routeId     String
-  name        String
-  address     String
-  latitude    Float?
-  longitude   Float?
-  sequence    Int      // order in route
-  estimatedTime String? // e.g., "07:30 AM"
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                     String                    @id @default(uuid())
+  routeId                String
+  name                   String
+  address                String
+  latitude               Float?
+  longitude              Float?
+  sequence               Int                       // order in route
+  estimatedTime          String?                   // e.g., "07:30 AM"
+  createdAt              DateTime                  @default(now())
+  updatedAt              DateTime                  @updatedAt
 
-  route      BusRoute              @relation(fields: [routeId], references: [id], onDelete: Cascade)
-  students   StudentRouteAssignment[]
-  pickupLogs StudentPickupLog[]
+  route                  BusRoute                  @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  students               StudentRouteAssignment[]
+  pickupLogs             StudentPickupLog[]
+  transportNotifications TransportNotification[]
 
   @@index([routeId, sequence])
   @@map("pickup_points")
@@ -965,4 +980,72 @@ model EmergencyContact {
 
   @@index([schoolId, isActive, priority])
   @@map("emergency_contacts")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ROUTE APPROVAL WORKFLOW & NOTIFICATION MODELS
+// ═══════════════════════════════════════════════════════════════════════════
+
+enum RouteStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  ACTIVE
+  INACTIVE
+}
+
+enum NotificationType {
+  APPROACHING_1KM
+  APPROACHING_500M
+  ARRIVED
+  TRIP_STARTED
+  TRIP_COMPLETED
+  ROUTE_CHANGED
+}
+
+// Route submission for principal approval
+model RouteSubmission {
+  id              String      @id @default(uuid())
+  routeId         String      @unique
+  submittedBy     String      // Driver ID
+  status          RouteStatus @default(PENDING_APPROVAL)
+  submittedAt     DateTime    @default(now())
+  reviewedBy      String?     // Principal/Admin User ID
+  reviewedAt      DateTime?
+  rejectionReason String?
+  approvalNotes   String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  route BusRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([submittedBy])
+  @@map("route_submissions")
+}
+
+// Proximity notifications for parents and students
+model TransportNotification {
+  id               String           @id @default(uuid())
+  studentId        String
+  tripId           String
+  pickupPointId    String
+  notificationType NotificationType
+  title            String
+  message          String
+  distanceMeters   Int?
+  sentAt           DateTime         @default(now())
+  isRead           Boolean          @default(false)
+  deliveredVia     String[]         // ["WEBSOCKET", "FCM", "EMAIL"]
+  createdAt        DateTime         @default(now())
+
+  student     Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  trip        Trip        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  pickupPoint PickupPoint @relation(fields: [pickupPointId], references: [id], onDelete: Cascade)
+
+  @@unique([tripId, studentId, pickupPointId, notificationType])
+  @@index([studentId, sentAt])
+  @@index([tripId])
+  @@map("transport_notifications")
 }

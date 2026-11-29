@@ -1,344 +1,9 @@
-.cockpit {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
+/* ══════════════════════════════════════════════════════════════
+   DRIVER COCKPIT - Using SuperAdmin Components
+   Additional driver-specific styles and overrides
+   ══════════════════════════════════════════════════════════════ */
 
-/* Banner */
-.driver-banner {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  flex-wrap: wrap;
-}
-.banner-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.driver-avatar.lg {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--green-primary);
-  color: #fff;
-  font-size: 18px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.banner-metrics {
-  flex: 1;
-  display: flex;
-  gap: 20px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-.metric-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 60px;
-}
-.metric-label {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--gray-500);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-.metric-value {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--gray-900);
-  line-height: 1.1;
-}
-.metric-value.green { color: var(--green-primary); }
-.metric-value small { font-size: 14px; font-weight: 500; color: var(--gray-400); }
-.metric-unit { font-size: 10px; color: var(--gray-500); }
-.metric-sub { font-size: 10px; color: var(--gray-500); }
-
-.banner-clock {
-  background: var(--green-primary);
-  border-radius: 10px;
-  padding: 10px 16px;
-  text-align: center;
-  min-width: 120px;
-}
-.clock-time {
-  font-size: 28px;
-  font-weight: 700;
-  color: #fff;
-  font-family: monospace;
-}
-
-/* Stats grid */
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-}
-
-/* Waypoints strip */
-.section-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--gray-900);
-}
-
-.section-subtitle {
-  font-size: 11px;
-  color: var(--gray-500);
-  margin-top: 2px;
-}
-
-.waypoints-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 0;
-  margin-top: 16px;
-  position: relative;
-  padding: 24px 0;
-}
-
-/* Timeline line connecting waypoints */
-.waypoints-strip::before {
-  content: '';
-  position: absolute;
-  top: 36px;
-  left: 70px;
-  right: 70px;
-  height: 3px;
-  background: linear-gradient(90deg, var(--green-primary) 0%, var(--green-primary) 62.5%, var(--gray-200) 62.5%, var(--gray-200) 100%);
-  z-index: 0;
-  border-radius: 2px;
-}
-
-.wp-node {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 0 12px;
-  position: relative;
-  z-index: 1;
-  transition: all 0.2s ease;
-}
-
-.wp-node:hover {
-  transform: translateY(-3px);
-}
-
-.wp-circle {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 13px;
-  font-weight: 700;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  border: 3px solid #fff;
-  transition: all 0.2s ease;
-  margin-bottom: 10px;
-}
-
-/* Status-specific circle styles */
-.wp-node.cleared .wp-circle {
-  background: var(--green-primary);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(26, 122, 74, 0.3);
-}
-
-.wp-node.warning .wp-circle {
-  background: var(--orange);
-  color: #fff;
-  box-shadow: 0 0 0 4px rgba(246, 130, 12, 0.2), 0 2px 8px rgba(246, 130, 12, 0.4);
-  animation: pulse-warning 2s ease-in-out infinite;
-}
-
-.wp-node.upcoming .wp-circle {
-  background: #fff;
-  color: var(--gray-600);
-  border-color: var(--gray-300);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-}
-
-.wp-node.terminal .wp-circle {
-  background: var(--blue);
-  color: #fff;
-  box-shadow: 0 2px 8px rgba(43, 108, 176, 0.3);
-  position: relative;
-}
-
-.wp-node.terminal .wp-circle::after {
-  content: '🏫';
-  font-size: 20px;
-}
-
-@keyframes pulse-warning {
-  0%, 100% {
-    box-shadow: 0 0 0 4px rgba(246, 130, 12, 0.2), 0 2px 8px rgba(246, 130, 12, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 0 8px rgba(246, 130, 12, 0.1), 0 4px 12px rgba(246, 130, 12, 0.5);
-  }
-}
-
-.wp-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--gray-900);
-  text-align: center;
-  margin-bottom: 4px;
-  line-height: 1.3;
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.wp-node.cleared .wp-name {
-  color: var(--green-primary);
-}
-
-.wp-node.warning .wp-name {
-  color: var(--orange);
-  font-weight: 700;
-}
-
-.wp-time {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--gray-500);
-  margin-bottom: 4px;
-  font-family: monospace;
-  background: var(--gray-100);
-  padding: 3px 8px;
-  border-radius: 4px;
-}
-
-.wp-node.warning .wp-time {
-  background: #fff7ed;
-  color: var(--orange);
-}
-
-.wp-count {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--gray-600);
-  background: var(--gray-100);
-  padding: 3px 8px;
-  border-radius: 12px;
-  margin-top: 4px;
-}
-
-.wp-node.cleared .wp-count {
-  background: var(--green-light);
-  color: var(--green-primary);
-}
-
-/* Main grid */
-.cockpit-main-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-/* Alert banner */
-.driver-alert-banner {
-  background: #fff5f5;
-  border: 1px solid #fc8181;
-  border-left: 4px solid var(--red-alert);
-  border-radius: 8px;
-  padding: 10px 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  color: #c53030;
-}
-
-/* Checklist */
-.checklist { display: flex; flex-direction: column; gap: 6px; }
-.check-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  background: var(--gray-50);
-  border-radius: 7px;
-  font-size: 12px;
-  cursor: pointer;
-}
-.check-item.done { background: var(--green-light); color: var(--green-primary); }
-
-/* Responsive waypoints */
-@media (max-width: 1200px) {
-  .waypoints-strip {
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  }
-  
-  .waypoints-strip::before {
-    left: 60px;
-    right: 60px;
-  }
-}
-
-@media (max-width: 950px) {
-  .waypoints-strip {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-  }
-  
-  .waypoints-strip::before {
-    display: none;
-  }
-  
-  .wp-circle {
-    width: 36px;
-    height: 36px;
-    font-size: 11px;
-  }
-  
-  .wp-name {
-    font-size: 11px;
-    min-height: 28px;
-  }
-}
-
-@media (max-width: 680px) {
-  .waypoints-strip {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    padding: 16px 0;
-  }
-  
-  .wp-node {
-    padding: 12px;
-    background: var(--gray-50);
-    border-radius: 10px;
-    border: 1px solid var(--gray-200);
-  }
-  
-  .wp-node.cleared {
-    background: var(--green-light);
-    border-color: var(--green-primary);
-  }
-  
-  .wp-node.warning {
-    background: #fff7ed;
-    border-color: var(--orange);
-  }
-  
-  .wp-circle {
-    margin-bottom: 8px;
-  }
-}
-
-/* GPS Status Animations */
+/* Spinning animation for loading states */
 @keyframes spin {
   from {
     transform: rotate(0deg);
@@ -348,44 +13,74 @@
   }
 }
 
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-
 .spin {
   animation: spin 1s linear infinite;
 }
 
-.pulse {
-  animation: pulse 2s ease-in-out infinite;
+/* Driver-specific button hover effects for quick action cards */
+.driver-role-shell .network-card button.network-card {
+  text-align: left;
+  font-family: inherit;
 }
 
-/* Modal styles */
-.modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
+.driver-role-shell .network-card button.network-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(45, 142, 106, 0.15);
+  border-color: var(--rp-green);
 }
 
-.modal-content {
-  background: white;
-  border-radius: 12px;
-  padding: 24px;
-  max-width: 90vw;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+.driver-role-shell .network-card button.network-card:hover .network-school-mark {
+  background: var(--rp-green);
+  color: #fff;
+}
+
+/* Make network-school-mark work as icon container for driver */
+.driver-role-shell .network-school-mark {
+  transition: all 0.2s ease;
+}
+
+/* Route item numbering */
+.driver-role-shell .platform-compact-row > div:first-child[style*="border-radius: 50%"] {
+  transition: all 0.2s ease;
+}
+
+.driver-role-shell .platform-compact-row:hover > div:first-child[style*="border-radius: 50%"] {
+  transform: scale(1.1);
+  box-shadow: 0 2px 8px rgba(45, 142, 106, 0.3);
+}
+
+/* Responsive adjustments */
+@media (max-width: 1200px) {
+  .driver-role-shell .superadmin-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .driver-role-shell .network-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 950px) {
+  .driver-role-shell .platform-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .driver-role-shell .network-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .driver-role-shell .superadmin-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .driver-role-shell .network-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .driver-role-shell .platform-overview-grid {
+    gap: 14px;
+  }
 }

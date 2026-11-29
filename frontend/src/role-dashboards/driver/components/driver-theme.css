@@ -1,0 +1,669 @@
+/* Driver Dashboard Theme - Matching Principal Dashboard Design Exactly */
+
+.driver-role-shell {
+  /* Principal's CSS Variables */
+  --rp-bg: #f4f7f5;
+  --rp-panel: #ffffff;
+  --rp-panel-2: #f9faf9;
+  --rp-border: #e1e9e4;
+  --rp-text: #18352b;
+  --rp-muted: #6d7c75;
+  --rp-green: #2d8e6a;
+  --rp-green-soft: rgba(45,142,106,.14);
+  
+  /* Driver-specific aliases (same values) */
+  --driver-green: #2d8e6a;
+  --driver-green-dark: #0a7c59;
+  --driver-green-soft: rgba(45,142,106,.14);
+  
+  background: var(--rp-bg) !important;
+  color: var(--rp-text) !important;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SIDEBAR STYLING - Matching Principal Sidebar (#0a7c59)
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell > .platform-sidebar {
+  background: #0a7c59 !important;
+  color: #fff !important;
+  border: 0 !important;
+  box-shadow: 2px 0 14px rgba(10, 124, 89, 0.08);
+  padding: 0 12px 14px !important;
+}
+
+.driver-role-shell .platform-brand {
+  min-height: 92px;
+  padding: 16px 8px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+.driver-role-shell .platform-brand-icon {
+  width: 42px;
+  height: 42px;
+  background: rgba(255, 255, 255, 0.16) !important;
+  color: #fff !important;
+  border-radius: 10px;
+}
+
+.driver-role-shell .platform-brand strong,
+.driver-role-shell .platform-brand small {
+  color: #fff !important;
+}
+
+.driver-role-shell .platform-brand strong {
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.driver-role-shell .platform-brand small {
+  opacity: 0.75;
+}
+
+.driver-role-shell .platform-nav-label {
+  color: rgba(255, 255, 255, 0.62) !important;
+  padding: 25px 10px 12px !important;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.driver-role-shell .platform-nav-group-label {
+  color: rgba(255, 255, 255, 0.55) !important;
+}
+
+.driver-role-shell .platform-sidebar nav {
+  gap: 5px;
+}
+
+.driver-role-shell .platform-sidebar nav button {
+  color: rgba(255, 255, 255, 0.86) !important;
+  border-radius: 8px !important;
+  min-height: 43px;
+  padding: 11px 12px !important;
+  font-weight: 550;
+}
+
+.driver-role-shell .platform-sidebar nav button:hover {
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.driver-role-shell .platform-sidebar nav button.active {
+  color: #065c41 !important;
+  background: #fff !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08) !important;
+}
+
+.driver-role-shell .platform-sidebar nav button.active em {
+  color: #065c41 !important;
+  background: rgba(45,142,106,.14) !important;
+}
+
+.driver-role-shell .platform-sidebar-bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+.driver-role-shell .platform-user-avatar {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #fff !important;
+}
+
+.driver-role-shell .platform-user strong,
+.driver-role-shell .platform-user small {
+  color: #fff !important;
+}
+
+.driver-role-shell .platform-user small {
+  opacity: 0.72;
+}
+
+.driver-role-shell .platform-sidebar .platform-signout {
+  color: rgba(255, 255, 255, 0.85) !important;
+  border-radius: 8px;
+}
+
+.driver-role-shell .platform-sidebar .platform-signout:hover {
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.driver-role-shell .platform-close-nav {
+  color: #fff !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MAIN CONTENT AREA - Matching Principal Layout
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell > .platform-main {
+  background: var(--rp-bg);
+  padding-bottom: 42px;
+}
+
+.driver-role-shell .platform-topbar {
+  min-height: 76px;
+  background: var(--rp-panel) !important;
+  border-bottom: 1px solid var(--rp-border) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 clamp(18px, 3vw, 38px);
+}
+
+.driver-role-shell .platform-topbar h1 {
+  color: var(--rp-text) !important;
+  font-size: 20px;
+  font-weight: 700;
+  margin: 4px 0 0;
+}
+
+.driver-role-shell .platform-topbar > div:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.driver-role-shell .platform-topbar > div:nth-child(2) > span {
+  color: var(--rp-muted) !important;
+  font-size: 9px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+
+.driver-role-shell .platform-menu-toggle {
+  display: none;
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  border: none;
+  background: var(--rp-green-soft);
+  color: var(--rp-green);
+  border-radius: 8px;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+}
+
+.driver-role-shell .platform-menu-toggle:hover {
+  background: rgba(45,142,106,.24);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   HEADER ACTIONS - Matching Principal Style
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell .driver-header-actions {
+  gap: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.driver-role-shell .driver-header-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--rp-border);
+  border-radius: 8px;
+  background: var(--rp-panel);
+  color: var(--rp-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.driver-role-shell .driver-header-icon:hover {
+  background: var(--rp-green-soft);
+  color: var(--rp-green);
+}
+
+.driver-role-shell .driver-header-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-left: 12px;
+  border-left: 1px solid var(--rp-border);
+  flex-shrink: 0;
+}
+
+.driver-role-shell .driver-header-user > span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--rp-green-soft);
+  color: var(--rp-green);
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.driver-role-shell .driver-header-user > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.driver-role-shell .driver-header-user strong {
+  color: var(--rp-text);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.driver-role-shell .driver-header-user small {
+  color: var(--rp-muted);
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   CONTENT AREA
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell .driver-content {
+  padding: 0 clamp(18px, 3vw, 38px);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PAGE INTRO SECTION - Matching Principal Style
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell .platform-page-intro,
+.driver-role-shell .driver-page-intro {
+  border-radius: 14px !important;
+  border: 1px solid var(--rp-border) !important;
+  background: linear-gradient(110deg, var(--rp-panel) 0%, var(--rp-panel) 55%, var(--rp-green-soft) 100%) !important;
+  padding: 26px 28px !important;
+  margin-bottom: 20px;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 20px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(45, 142, 106, 0.08) !important;
+  position: relative;
+  overflow: hidden;
+}
+
+.driver-role-shell .platform-page-intro::before,
+.driver-role-shell .driver-page-intro::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 180px;
+  height: 100%;
+  background: radial-gradient(circle at top right, rgba(45, 142, 106, 0.08), transparent 70%);
+  pointer-events: none;
+}
+
+.driver-role-shell .platform-page-intro > div:first-child,
+.driver-role-shell .driver-page-intro > div:first-child {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.driver-role-shell .platform-page-intro h2,
+.driver-role-shell .driver-page-intro h2 {
+  font-size: 26px;
+  color: var(--rp-text);
+  font-weight: 750;
+  margin: 0 0 7px;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  letter-spacing: -0.015em;
+}
+
+.driver-role-shell .platform-page-intro p,
+.driver-role-shell .driver-page-intro p {
+  font-size: 13.5px;
+  color: var(--rp-muted);
+  margin: 0;
+  line-height: 1.6;
+  font-weight: 450;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SHARED SIDEBAR GEOMETRY
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell > .platform-sidebar {
+  width: 264px;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.driver-role-shell .platform-sidebar nav {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.driver-role-shell .platform-brand > div:not(.platform-brand-icon) {
+  flex: 1;
+  min-width: 0;
+}
+
+.driver-role-shell > .platform-main {
+  width: calc(100% - 264px);
+  min-width: 0;
+  margin-left: 264px;
+  box-sizing: border-box;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RESPONSIVE
+   ══════════════════════════════════════════════════════════════ */
+
+@media (max-width: 1050px) {
+  .driver-role-shell .driver-header-user > div {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .driver-role-shell > .platform-sidebar {
+    width: min(280px, 86vw);
+    transform: translateX(-100%);
+  }
+
+  .driver-role-shell > .platform-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .driver-role-shell > .platform-main {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .driver-role-shell .platform-menu-toggle {
+    display: flex !important;
+  }
+
+  .driver-role-shell .platform-topbar {
+    padding: 0 14px;
+    gap: 10px;
+  }
+
+  .driver-role-shell .driver-header-actions {
+    gap: 6px;
+  }
+
+  .driver-role-shell .driver-header-icon {
+    display: none;
+  }
+
+  .driver-role-shell .driver-content {
+    padding: 0 14px;
+  }
+
+  .driver-role-shell .platform-page-intro,
+  .driver-role-shell .driver-page-intro {
+    padding: 20px 18px !important;
+    border-radius: 12px !important;
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 16px !important;
+  }
+
+  .driver-role-shell .platform-page-intro::before,
+  .driver-role-shell .driver-page-intro::before {
+    width: 120px;
+  }
+
+  .driver-role-shell .platform-page-intro h2,
+  .driver-role-shell .driver-page-intro h2 {
+    font-size: 21px;
+  }
+
+  .driver-role-shell .platform-page-intro p,
+  .driver-role-shell .driver-page-intro p {
+    font-size: 12.5px;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   BUTTONS - Using Principal Green Theme
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell .director-submit {
+  background: var(--rp-green) !important;
+  color: white !important;
+  border: 1px solid var(--rp-green) !important;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s;
+}
+
+.driver-role-shell .director-submit:hover:not(:disabled) {
+  background: #0a7c59 !important;
+  border-color: #0a7c59 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(45, 142, 106, 0.3);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PANELS - Matching Principal Panel Style
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell .superadmin-panel {
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-border);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.driver-role-shell .superadmin-section-title > div h2 {
+  color: var(--rp-text);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.driver-role-shell .superadmin-section-title > div p {
+  color: var(--rp-muted);
+  font-size: 13px;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   KPI CARDS - Matching Principal Style
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell .superadmin-overview article,
+.driver-role-shell .superadmin-kpis article {
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-border);
+  border-radius: 10px;
+  padding: 20px;
+  transition: all 0.2s;
+}
+
+.driver-role-shell .superadmin-overview article:hover,
+.driver-role-shell .superadmin-kpis article:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+}
+
+.driver-role-shell .superadmin-overview article > svg,
+.driver-role-shell .superadmin-kpis article > svg {
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--rp-green-soft);
+  color: var(--rp-green);
+}
+
+.driver-role-shell .superadmin-overview article > span,
+.driver-role-shell .superadmin-kpis article > span {
+  font-size: 11px;
+  color: var(--rp-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.driver-role-shell .superadmin-overview article > strong,
+.driver-role-shell .superadmin-kpis article > strong {
+  font-size: 26px;
+  color: var(--rp-text);
+  font-weight: 700;
+}
+
+.driver-role-shell .superadmin-overview article > small,
+.driver-role-shell .superadmin-kpis article > small {
+  font-size: 12px;
+  color: var(--rp-muted);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   NETWORK CARDS - Matching Principal Style
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell .network-school-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--rp-green-soft);
+  color: var(--rp-green);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.driver-role-shell .network-card {
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-border);
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.driver-role-shell .network-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  transform: translateY(-2px);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   LOADING & ERROR STATES - Matching Principal Style
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell .superadmin-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 60px 20px;
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-border);
+  border-radius: 12px;
+  color: var(--rp-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.driver-role-shell .superadmin-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 60px 20px;
+  background: var(--rp-panel-2);
+  border: 1px dashed var(--rp-border);
+  border-radius: 12px;
+  color: var(--rp-muted);
+  text-align: center;
+}
+
+.driver-role-shell .superadmin-error {
+  padding: 14px 18px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  background: #fee2e2;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MODALS - Matching Principal Style
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell .superadmin-modal {
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-border);
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+}
+
+.driver-role-shell .superadmin-modal-heading h2 {
+  color: var(--rp-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   COMPACT ROWS - Matching Principal Style
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell .platform-compact-row {
+  background: var(--rp-panel);
+  border: 1px solid var(--rp-border);
+  border-radius: 10px;
+  padding: 16px;
+  transition: all 0.2s;
+}
+
+.driver-role-shell .platform-compact-row:hover {
+  background: var(--rp-panel-2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.driver-role-shell .platform-compact-row strong {
+  color: var(--rp-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.driver-role-shell .platform-compact-row small {
+  color: var(--rp-muted);
+  font-size: 12px;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SUPERADMIN COUNT BADGES
+   ══════════════════════════════════════════════════════════════ */
+
+.driver-role-shell .superadmin-count {
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}

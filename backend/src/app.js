@@ -22,6 +22,9 @@ import principalRoutes from "./routes/principal.routes.js";
 import accountantRoutes from "./routes/accountant.routes.js";
 import leavesRoutes from "./routes/leaves.routes.js";
 import driverRoutes from "./routes/driver.routes.js";
+import driverRouteCreationRoutes from "./routes/driver.route-creation.routes.js";
+import principalTransportRoutes from "./routes/principal.transport.routes.js";
+import userTransportRoutes from "./routes/user.transport.routes.js";
 
 import errorHandler from "./middleware/errorHandler.js";
 import prisma from "./config/prisma.js";
@@ -135,6 +138,9 @@ app.use("/api/principal", principalRoutes);
 app.use("/api/accountant", accountantRoutes);
 app.use("/api/leaves", leavesRoutes);
 app.use("/api/driver", driverRoutes);
+app.use("/api/driver", driverRouteCreationRoutes);
+app.use("/api/principal", principalTransportRoutes);
+app.use("/api", userTransportRoutes); // Parent, Student, Teacher transport APIs
 
 // 404 handler
 app.use((req, res) => {

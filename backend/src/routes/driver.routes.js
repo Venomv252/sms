@@ -2,6 +2,7 @@ import { Router } from "express";
 import prisma from "../config/prisma.js";
 import { auth, allowRoles } from "../middleware/auth.js";
 import { broadcastBusLocation } from "../services/websocket.js";
+import { checkProximityNotifications, sendTripStartedNotifications } from "../services/notificationService.js";
 
 const router = Router();
 
@@ -434,7 +435,7 @@ router.get("/trips/active", async (req, res, next) => {
 router.post("/trips/start", async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { routeName, remarks } = req.body;
+    const { routeName, routeId, remarks } = req.body;
 
     if (!routeName) {
       return res.status(400).json({
@@ -448,7 +449,7 @@ router.post("/trips/start", async (req, res, next) => {
       include: {
         assignedRoutes: {
           where: { isActive: true },
-          select: { id: true, busId: true, routeName: true },
+          select: { id: true, busId: true, routeName: true, status: true },
         },
       },
     });
@@ -461,6 +462,22 @@ router.post("/trips/start", async (req, res, next) => {
     }
 
     const route = driver.assignedRoutes[0];
+
+    // If routeId provided, verify it matches assigned route
+    if (routeId && routeId !== route.id) {
+      return res.status(400).json({
+        status: "error",
+        message: "The specified route does not match your assigned route",
+      });
+    }
+
+    // Verify route is approved if using route workflow
+    if (route.status && route.status !== 'APPROVED') {
+      return res.status(400).json({
+        status: "error",
+        message: "Cannot start trip on a route that is not approved",
+      });
+    }
 
     // Check for existing active trip
     const existingTrip = await prisma.trip.findFirst({
@@ -481,10 +498,11 @@ router.post("/trips/start", async (req, res, next) => {
       });
     }
 
-    // Create new trip
+    // Create new trip with route relationship
     const trip = await prisma.trip.create({
       data: {
         busId: route.busId,
+        routeId: routeId || route.id,
         routeName: routeName,
         startTime: new Date(),
         status: "IN_PROGRESS",
@@ -499,6 +517,13 @@ router.post("/trips/start", async (req, res, next) => {
         },
       },
     });
+
+    // Send trip started notifications asynchronously
+    if (routeId || route.id) {
+      sendTripStartedNotifications(trip.id, routeId || route.id).catch(err => {
+        console.error(`Error sending trip started notifications:`, err);
+      });
+    }
 
     return res.status(201).json({
       status: "success",
@@ -601,6 +626,12 @@ router.patch("/trips/:id/location", async (req, res, next) => {
 
     // Broadcast to WebSocket clients
     broadcastBusLocation(id, latitude, longitude, updatedTrip.lastLocationUpdate.toISOString());
+
+    // Check proximity notifications (1km, 500m, arrived thresholds)
+    // This runs asynchronously - don't await to avoid blocking GPS updates
+    checkProximityNotifications(id, latitude, longitude).catch(err => {
+      console.error(`Error in proximity notifications for trip ${id}:`, err);
+    });
 
     return res.json({
       status: "success",

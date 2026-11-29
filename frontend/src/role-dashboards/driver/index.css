@@ -1,19 +1,27 @@
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
 
-:root {
+/*
+ * Driver Dashboard - Isolated Styles
+ * All styles are scoped to .driver-role-shell.
+ * No global body, root, reset, table or utility styles.
+ */
+
+/* =========================================
+   DRIVER THEME VARIABLES
+========================================= */
+
+.driver-role-shell {
   --green-primary: #1a7a4a;
   --green-dark: #145f38;
   --green-light: #e8f5ee;
   --green-mid: #2d9560;
+
   --red-alert: #e53e3e;
   --red-light: #fff5f5;
+
   --orange: #f6820c;
   --blue: #2b6cb0;
   --blue-light: #ebf8ff;
+
   --gray-50: #f9fafb;
   --gray-100: #f3f4f6;
   --gray-200: #e5e7eb;
@@ -24,54 +32,156 @@
   --gray-700: #374151;
   --gray-800: #1f2937;
   --gray-900: #111827;
-  --sidebar-width: 220px;
-}
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: var(--gray-100);
-  color: var(--gray-900);
+  --sidebar-width: 220px;
+
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, sans-serif;
   font-size: 13px;
   line-height: 1.4;
+  color: var(--gray-900);
 }
 
-/* Scrollbar */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: var(--gray-100); }
-::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 3px; }
+/* =========================================
+   BOX SIZING RESET
+========================================= */
 
-/* Utility */
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.gap-1 { gap: 4px; }
-.gap-2 { gap: 8px; }
-.gap-3 { gap: 12px; }
-.gap-4 { gap: 16px; }
-.w-full { width: 100%; }
-.h-full { height: 100%; }
-.text-sm { font-size: 12px; }
-.text-xs { font-size: 11px; }
-.font-bold { font-weight: 700; }
-.font-semibold { font-weight: 600; }
-.font-medium { font-weight: 500; }
-.text-white { color: #fff; }
-.rounded { border-radius: 6px; }
-.rounded-lg { border-radius: 10px; }
-.rounded-full { border-radius: 9999px; }
-.overflow-hidden { overflow: hidden; }
-.overflow-y-auto { overflow-y: auto; }
-.relative { position: relative; }
-.absolute { position: absolute; }
-.grid { display: grid; }
-.border { border: 1px solid var(--gray-200); }
-.shadow { box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
-.shadow-md { box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+.driver-role-shell,
+.driver-role-shell *,
+.driver-role-shell *::before,
+.driver-role-shell *::after {
+  box-sizing: border-box;
+}
 
-/* Badge */
-.badge {
+/* =========================================
+   SCROLLBAR
+========================================= */
+
+.driver-role-shell ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.driver-role-shell ::-webkit-scrollbar-track {
+  background: var(--gray-100);
+}
+
+.driver-role-shell ::-webkit-scrollbar-thumb {
+  background: var(--gray-300);
+  border-radius: 3px;
+}
+
+/* =========================================
+   UTILITY CLASSES
+========================================= */
+
+.driver-role-shell .flex {
+  display: flex;
+}
+
+.driver-role-shell .flex-col {
+  flex-direction: column;
+}
+
+.driver-role-shell .items-center {
+  align-items: center;
+}
+
+.driver-role-shell .justify-between {
+  justify-content: space-between;
+}
+
+.driver-role-shell .justify-center {
+  justify-content: center;
+}
+
+.driver-role-shell .gap-1 { gap: 4px; }
+.driver-role-shell .gap-2 { gap: 8px; }
+.driver-role-shell .gap-3 { gap: 12px; }
+.driver-role-shell .gap-4 { gap: 16px; }
+
+.driver-role-shell .w-full {
+  width: 100%;
+}
+
+.driver-role-shell .h-full {
+  height: 100%;
+}
+
+.driver-role-shell .text-sm {
+  font-size: 12px;
+}
+
+.driver-role-shell .text-xs {
+  font-size: 11px;
+}
+
+.driver-role-shell .font-bold {
+  font-weight: 700;
+}
+
+.driver-role-shell .font-semibold {
+  font-weight: 600;
+}
+
+.driver-role-shell .font-medium {
+  font-weight: 500;
+}
+
+.driver-role-shell .text-white {
+  color: #fff;
+}
+
+.driver-role-shell .rounded {
+  border-radius: 6px;
+}
+
+.driver-role-shell .rounded-lg {
+  border-radius: 10px;
+}
+
+.driver-role-shell .rounded-full {
+  border-radius: 9999px;
+}
+
+.driver-role-shell .overflow-hidden {
+  overflow: hidden;
+}
+
+.driver-role-shell .overflow-y-auto {
+  overflow-y: auto;
+}
+
+.driver-role-shell .relative {
+  position: relative;
+}
+
+.driver-role-shell .absolute {
+  position: absolute;
+}
+
+.driver-role-shell .grid {
+  display: grid;
+}
+
+.driver-role-shell .border {
+  border: 1px solid var(--gray-200);
+}
+
+.driver-role-shell .shadow {
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.driver-role-shell .shadow-md {
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+}
+
+/* =========================================
+   BADGES
+========================================= */
+
+.driver-role-shell .badge {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
@@ -80,15 +190,42 @@ body {
   font-weight: 600;
   white-space: nowrap;
 }
-.badge-green { background: var(--green-light); color: var(--green-primary); }
-.badge-red { background: #fee2e2; color: #dc2626; }
-.badge-orange { background: #fff7ed; color: #c2410c; }
-.badge-blue { background: #dbeafe; color: #1d4ed8; }
-.badge-gray { background: var(--gray-100); color: var(--gray-600); }
-.badge-yellow { background: #fef9c3; color: #854d0e; }
 
-/* Button */
-.btn {
+.driver-role-shell .badge-green {
+  background: var(--green-light);
+  color: var(--green-primary);
+}
+
+.driver-role-shell .badge-red {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.driver-role-shell .badge-orange {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.driver-role-shell .badge-blue {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.driver-role-shell .badge-gray {
+  background: var(--gray-100);
+  color: var(--gray-600);
+}
+
+.driver-role-shell .badge-yellow {
+  background: #fef9c3;
+  color: #854d0e;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.driver-role-shell .btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -102,25 +239,68 @@ body {
   white-space: nowrap;
   font-family: inherit;
 }
-.btn-primary { background: var(--green-primary); color: #fff; }
-.btn-primary:hover { background: var(--green-dark); }
-.btn-danger { background: var(--red-alert); color: #fff; }
-.btn-danger:hover { background: #c53030; }
-.btn-outline { background: #fff; color: var(--gray-700); border: 1px solid var(--gray-300); }
-.btn-outline:hover { background: var(--gray-50); }
-.btn-ghost { background: transparent; color: var(--gray-600); border: 1px solid var(--gray-200); }
-.btn-ghost:hover { background: var(--gray-50); }
-.btn-sm { padding: 4px 10px; font-size: 11px; }
-.btn-xs { padding: 2px 8px; font-size: 10px; border-radius: 5px; }
 
-/* Card */
-.card {
+.driver-role-shell .btn-primary {
+  background: var(--green-primary);
+  color: #fff;
+}
+
+.driver-role-shell .btn-primary:hover {
+  background: var(--green-dark);
+}
+
+.driver-role-shell .btn-danger {
+  background: var(--red-alert);
+  color: #fff;
+}
+
+.driver-role-shell .btn-danger:hover {
+  background: #c53030;
+}
+
+.driver-role-shell .btn-outline {
+  background: #fff;
+  color: var(--gray-700);
+  border: 1px solid var(--gray-300);
+}
+
+.driver-role-shell .btn-outline:hover {
+  background: var(--gray-50);
+}
+
+.driver-role-shell .btn-ghost {
+  background: transparent;
+  color: var(--gray-600);
+  border: 1px solid var(--gray-200);
+}
+
+.driver-role-shell .btn-ghost:hover {
+  background: var(--gray-50);
+}
+
+.driver-role-shell .btn-sm {
+  padding: 4px 10px;
+  font-size: 11px;
+}
+
+.driver-role-shell .btn-xs {
+  padding: 2px 8px;
+  font-size: 10px;
+  border-radius: 5px;
+}
+
+/* =========================================
+   CARDS
+========================================= */
+
+.driver-role-shell .card {
   background: #fff;
   border-radius: 10px;
   border: 1px solid var(--gray-200);
   overflow: hidden;
 }
-.card-header {
+
+.driver-role-shell .card-header {
   padding: 12px 16px;
   border-bottom: 1px solid var(--gray-100);
   display: flex;
@@ -128,24 +308,63 @@ body {
   justify-content: space-between;
   gap: 8px;
 }
-.card-title { font-size: 13px; font-weight: 700; color: var(--gray-900); }
-.card-body { padding: 14px 16px; }
 
-/* Stat card */
-.stat-card {
+.driver-role-shell .card-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gray-900);
+}
+
+.driver-role-shell .card-body {
+  padding: 14px 16px;
+}
+
+/* =========================================
+   STAT CARDS
+========================================= */
+
+.driver-role-shell .stat-card {
   background: #fff;
   border-radius: 10px;
   border: 1px solid var(--gray-200);
   padding: 12px 14px;
 }
-.stat-label { font-size: 10px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
-.stat-value { font-size: 22px; font-weight: 700; color: var(--gray-900); line-height: 1.1; }
-.stat-sub { font-size: 10px; color: var(--gray-500); margin-top: 2px; }
-.stat-green { color: var(--green-primary); }
-.stat-red { color: #dc2626; }
 
-/* Avatar */
-.avatar {
+.driver-role-shell .stat-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+
+.driver-role-shell .stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gray-900);
+  line-height: 1.1;
+}
+
+.driver-role-shell .stat-sub {
+  font-size: 10px;
+  color: var(--gray-500);
+  margin-top: 2px;
+}
+
+.driver-role-shell .stat-green {
+  color: var(--green-primary);
+}
+
+.driver-role-shell .stat-red {
+  color: #dc2626;
+}
+
+/* =========================================
+   AVATARS
+========================================= */
+
+.driver-role-shell .avatar {
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -154,24 +373,89 @@ body {
   color: #fff;
   flex-shrink: 0;
 }
-.avatar-sm { width: 28px; height: 28px; font-size: 10px; }
-.avatar-md { width: 36px; height: 36px; font-size: 13px; }
-.avatar-lg { width: 48px; height: 48px; font-size: 16px; }
 
-/* Progress */
-.progress { height: 6px; background: var(--gray-200); border-radius: 3px; overflow: hidden; }
-.progress div { height: 100%; border-radius: 3px; background: var(--green-primary); transition: width 0.3s; }
+.driver-role-shell .avatar-sm {
+  width: 28px;
+  height: 28px;
+  font-size: 10px;
+}
 
-/* Table */
-.table-wrap { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-th { padding: 8px 12px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--gray-500); background: var(--gray-50); border-bottom: 1px solid var(--gray-200); white-space: nowrap; }
-td { padding: 10px 12px; border-bottom: 1px solid var(--gray-100); vertical-align: middle; }
-tr:last-child td { border-bottom: none; }
-tr:hover td { background: var(--gray-50); }
+.driver-role-shell .avatar-md {
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+}
 
-/* Input */
-.input {
+.driver-role-shell .avatar-lg {
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
+}
+
+/* =========================================
+   PROGRESS
+========================================= */
+
+.driver-role-shell .progress {
+  height: 6px;
+  background: var(--gray-200);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.driver-role-shell .progress div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--green-primary);
+  transition: width 0.3s;
+}
+
+/* =========================================
+   TABLES
+========================================= */
+
+.driver-role-shell .table-wrap {
+  overflow-x: auto;
+}
+
+.driver-role-shell table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.driver-role-shell th {
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gray-500);
+  background: var(--gray-50);
+  border-bottom: 1px solid var(--gray-200);
+  white-space: nowrap;
+}
+
+.driver-role-shell td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--gray-100);
+  vertical-align: middle;
+}
+
+.driver-role-shell tr:last-child td {
+  border-bottom: none;
+}
+
+.driver-role-shell tr:hover td {
+  background: var(--gray-50);
+}
+
+/* =========================================
+   INPUTS
+========================================= */
+
+.driver-role-shell .input {
   border: 1px solid var(--gray-200);
   border-radius: 7px;
   padding: 7px 11px;
@@ -182,16 +466,50 @@ tr:hover td { background: var(--gray-50); }
   color: var(--gray-900);
   transition: border-color 0.15s;
 }
-.input:focus { border-color: var(--green-primary); box-shadow: 0 0 0 3px rgba(26,122,74,0.1); }
 
-/* Section */
-.section-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-.section-title { font-size: 13px; font-weight: 700; color: var(--gray-900); display: flex; align-items: center; gap: 6px; }
+.driver-role-shell .input:focus {
+  border-color: var(--green-primary);
+  box-shadow: 0 0 0 3px rgba(26,122,74,0.1);
+}
 
-/* Divider */
-.divider { height: 1px; background: var(--gray-200); margin: 12px 0; }
+/* =========================================
+   SECTION HEADERS
+========================================= */
 
-/* Responsive */
+.driver-role-shell .section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.driver-role-shell .section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gray-900);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* =========================================
+   DIVIDER
+========================================= */
+
+.driver-role-shell .divider {
+  height: 1px;
+  background: var(--gray-200);
+  margin: 12px 0;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
 @media (max-width: 768px) {
-  body { font-size: 12px; }
+  .driver-role-shell {
+    font-size: 12px;
+  }
 }

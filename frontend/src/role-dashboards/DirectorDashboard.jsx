@@ -24,7 +24,6 @@ import {
 } from "../api.js";
 import RoleSidebar from "../components/RoleSidebar.jsx";
 import SchoolWorkspace from "./SchoolWorkspace.jsx";
-import "./director.css";
 import "./admin.css";
 import "./director-theme.css";
 

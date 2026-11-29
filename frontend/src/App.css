@@ -3,7 +3,7 @@
 :root{--green:#087f5b;--dark:#056548;--mint:#dff9ef;--bg:#f7f7fc;--muted:#73777c}
 body{font-family:Inter,sans-serif;background:var(--bg);color:#16191d;font-size:15px}
 button{font-family:inherit;cursor:pointer}
-.app{min-height:100vh;display:flex}
+.app:not(.login-page){min-height:100vh;display:flex}
 
 /* ─── Sidebar ─── */
 .sidebar{width:230px;height:100vh;position:fixed;left:0;top:0;background:#fff;border-right:1px solid #eee;display:flex;flex-direction:column;z-index:20;overflow:hidden}

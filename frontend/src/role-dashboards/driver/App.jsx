@@ -14,6 +14,8 @@ import Breakdown from "./pages/Breakdown";
 import FuelExpense from "./pages/FuelExpense";
 import Incidents from "./pages/Incidents";
 import EmergencyHotlines from "./pages/EmergencyHotlines";
+import CreateRoute from "./pages/CreateRoute";
+import MyRoutes from "./pages/MyRoutes";
 
 export default function App() {
   return (
@@ -32,6 +34,21 @@ export default function App() {
         <Route
           path="route-waypoints"
           element={<RouteWaypoints />}
+        />
+
+        <Route
+          path="create-route"
+          element={<CreateRoute />}
+        />
+
+        <Route
+          path="create-route/:id"
+          element={<CreateRoute />}
+        />
+
+        <Route
+          path="my-routes"
+          element={<MyRoutes />}
         />
 
         <Route

@@ -22,6 +22,7 @@ import ManagementComms from "./pages/ManagementComms";
 import Circulars from "./pages/Circulars";
 import Sports from "./pages/Sports";
 import Transit from "./pages/Transit";
+import SchoolTransport from "./pages/SchoolTransport";
 
 export default function App() {
   return (
@@ -51,6 +52,7 @@ export default function App() {
         />
         <Route path="circulars" element={<Circulars />} />
         <Route path="transit" element={<Transit />} />
+        <Route path="transport" element={<SchoolTransport />} />
 
         <Route path="*" element={<Dashboard />} />
       </Routes>

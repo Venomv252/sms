@@ -10,18 +10,35 @@ import {
 
 import LoginPage from "./components/LoginPage.jsx";
 import StudentDashboardApp from "./StudentDashboardApp.jsx";
-import UnderMaintenance from "./Undermaintence.jsx";
+import ParentDashboardApp from "./parent-dashboard/ParentDashboardApp.jsx";
 
-import { apiGet, clearApiSession, hasApiSession } from "./api.js";
+import {
+  apiGet,
+  clearApiSession,
+  hasApiSession,
+} from "./api.js";
+
 import { TrackingProvider } from "./context/TrackingContext.jsx";
 
-// Lazy-loaded dashboards that are currently active
+// Lazy-loaded role dashboards
+const TeacherDashboard = lazy(
+  () => import("./role-dashboards/teacher/App.jsx")
+);
+
 const PrincipalDashboard = lazy(
   () => import("./role-dashboards/PrincipalDashboard.jsx")
 );
 
+const ManagementDashboard = lazy(
+  () => import("./role-dashboards/management/App.jsx")
+);
+
 const AccountantDashboard = lazy(
   () => import("./role-dashboards/AccountantDashboard.jsx")
+);
+
+const DriverDashboard = lazy(
+  () => import("./role-dashboards/driver/App.jsx")
 );
 
 const SuperAdminDashboard = lazy(
@@ -35,12 +52,12 @@ const DirectorDashboard = lazy(
 // Role-based dashboard mapping
 const DASHBOARDS = {
   STUDENT: StudentDashboardApp,
-  PARENT: UnderMaintenance,
-  TEACHER: UnderMaintenance,
+  PARENT: ParentDashboardApp,
+  TEACHER: TeacherDashboard,
   PRINCIPAL: PrincipalDashboard,
-  MANAGEMENT: UnderMaintenance,
+  MANAGEMENT: ManagementDashboard,
   ACCOUNTANT: AccountantDashboard,
-  DRIVER: UnderMaintenance,
+  DRIVER: DriverDashboard,
   SUPER_ADMIN: SuperAdminDashboard,
   DIRECTOR: DirectorDashboard,
   ADMIN: SuperAdminDashboard,
@@ -77,6 +94,7 @@ function AppContent() {
       clearApiSession();
       setUser(null);
       setAuthState("anonymous");
+
       navigate("/login", { replace: true });
     };
 
@@ -90,6 +108,7 @@ function AppContent() {
 
       return () => {
         active = false;
+
         window.removeEventListener(
           "sms:session-expired",
           handleSessionExpired
@@ -108,6 +127,7 @@ function AppContent() {
 
         if (currentPath === "/" || currentPath === "/login") {
           const rolePath = ROLE_ROUTES[currentUser.role] || "/";
+
           navigate(rolePath, { replace: true });
         }
       })
@@ -117,6 +137,7 @@ function AppContent() {
         clearApiSession();
         setUser(null);
         setAuthState("anonymous");
+
         navigate("/login", { replace: true });
       });
 
@@ -216,20 +237,16 @@ function AppContent() {
             element={<PrincipalDashboard />}
           />
 
-          {/* Teacher - Under Maintenance */}
+          {/* Teacher */}
           <Route
             path="/teacher/dashboard/*"
-            element={
-              <UnderMaintenance serviceName="Teacher Portal" />
-            }
+            element={<TeacherDashboard />}
           />
 
-          {/* Management - Under Maintenance */}
+          {/* Management */}
           <Route
             path="/management/dashboard/*"
-            element={
-              <UnderMaintenance serviceName="Management Portal" />
-            }
+            element={<ManagementDashboard />}
           />
 
           {/* Accountant */}
@@ -238,12 +255,10 @@ function AppContent() {
             element={<AccountantDashboard />}
           />
 
-          {/* Driver - Under Maintenance */}
+          {/* Driver */}
           <Route
             path="/driver/dashboard/*"
-            element={
-              <UnderMaintenance serviceName="Driver Portal" />
-            }
+            element={<DriverDashboard />}
           />
 
           {/* Student */}
@@ -252,12 +267,10 @@ function AppContent() {
             element={<StudentDashboardApp />}
           />
 
-          {/* Parent - Under Maintenance */}
+          {/* Parent */}
           <Route
             path="/parent/dashboard/*"
-            element={
-              <UnderMaintenance serviceName="Parent Portal" />
-            }
+            element={<ParentDashboardApp />}
           />
 
           {/* Root redirect */}

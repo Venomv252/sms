@@ -1,113 +1,116 @@
-import React, { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import React, { useState, useMemo } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, MapPin, Users, Radio, Wrench,
-  Wallet, AlertTriangle, Phone, Menu, X, Shield,
-  Wifi, AlertCircle
+  Wallet, AlertTriangle, Phone, Menu, Truck,
+  Bell, Settings, RefreshCw, Route, Plus
 } from 'lucide-react'
-import './Layout.css'
+import RoleSidebar from '../../../components/RoleSidebar.jsx'
+import '../../../role-dashboards/admin.css'
+import './driver-theme.css'
 
-const navItems = [
-  { path: '/', label: 'Driver Cockpit', icon: LayoutDashboard },
-  { path: '/route-waypoints', label: 'Route & Waypoints', icon: MapPin },
-  { path: '/student-roster', label: 'Student Roster & Roll Call', icon: Users },
-  { path: '/fleet-proximity', label: 'Fleet Proximity Radar', icon: Radio },
-  { path: '/breakdown', label: 'Breakdown & Replacement', icon: Wrench },
-  { path: '/fuel-expense', label: 'Fuel & Expense Ledger', icon: Wallet },
-  { path: '/incidents', label: 'Incidents & Complaints', icon: AlertTriangle },
-  { path: '/emergency-hotlines', label: 'Emergency Hotlines', icon: Phone },
+const NAV = [
+  { id: 'cockpit', label: 'Driver Cockpit', icon: LayoutDashboard, group: 'DASHBOARD', path: '/driver' },
+  { id: 'my-routes', label: 'My Routes', icon: Route, group: 'ROUTE MANAGEMENT', path: '/driver/my-routes' },
+  { id: 'create-route', label: 'Create Route', icon: Plus, group: 'ROUTE MANAGEMENT', path: '/driver/create-route' },
+  { id: 'route-waypoints', label: 'Route & Waypoints', icon: MapPin, group: 'TRANSPORT', path: '/driver/route-waypoints' },
+  { id: 'student-roster', label: 'Student Roster', icon: Users, group: 'TRANSPORT', path: '/driver/student-roster' },
+  { id: 'fleet-proximity', label: 'Fleet Proximity', icon: Radio, group: 'TRANSPORT', path: '/driver/fleet-proximity' },
+  { id: 'breakdown', label: 'Breakdown', icon: Wrench, group: 'VEHICLE', path: '/driver/breakdown' },
+  { id: 'fuel-expense', label: 'Fuel & Expenses', icon: Wallet, group: 'VEHICLE', path: '/driver/fuel-expense' },
+  { id: 'incidents', label: 'Incidents', icon: AlertTriangle, group: 'SAFETY', path: '/driver/incidents' },
+  { id: 'emergency-hotlines', label: 'Emergency', icon: Phone, group: 'SAFETY', path: '/driver/emergency-hotlines' },
 ]
 
 export default function Layout({ children }) {
   const location = useLocation()
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+  const navigate = useNavigate()
+  const [mobileNav, setMobileNav] = useState(false)
+
+  // Get user from sessionStorage
+  const user = JSON.parse(
+    sessionStorage.getItem("sms_authenticated_user") || "{}"
+  )
+
+  // Determine current page from route
+  const currentPath = location.pathname
+  const page = useMemo(() => {
+    const pathParts = currentPath.split('/').filter(Boolean)
+    if (pathParts.length === 1 && pathParts[0] === 'driver') return 'cockpit'
+    if (pathParts.length > 1) {
+      // Handle create-route with or without id parameter
+      if (pathParts[1] === 'create-route') return 'create-route'
+      return pathParts[1]
+    }
+    return 'cockpit'
+  }, [currentPath])
+
+  // Get page title
+  const pageTitle = NAV.find((x) => x.path === currentPath)?.label || 'Driver Dashboard'
+
+  // Prepare navigation items for RoleSidebar
+  const navItems = NAV.map(item => ({
+    ...item,
+  }))
 
   return (
-    <div className="layout">
-      {/* Topbar */}
-      <header className="topbar">
-        <div className="topbar-left">
-          <button className="menu-btn" onClick={() => setSidebarOpen(!sidebarOpen)}>
-            {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
+    <div className="platform-shell driver-role-shell">
+      <RoleSidebar
+        brandTitle="Transport ERP"
+        brandSubtitle="Driver Portal"
+        brandIcon={Truck}
+        navLabel="MAIN NAVIGATION"
+        navItems={navItems}
+        currentPage={page}
+        onNavigate={(pageId) => {
+          const item = NAV.find(n => n.id === pageId)
+          if (item) navigate(item.path)
+        }}
+        mobileNav={mobileNav}
+        setMobileNav={setMobileNav}
+        user={user}
+        userRole="Driver"
+      />
+      {mobileNav && (
+        <button
+          className="platform-nav-scrim"
+          aria-label="Close menu"
+          onClick={() => setMobileNav(false)}
+        />
+      )}
+      <main className="platform-main">
+        <header className="platform-topbar">
+          <button
+            className="platform-menu-toggle"
+            onClick={() => setMobileNav(true)}
+          >
+            <Menu />
           </button>
-          <div className="brand">
-            <div className="brand-icon"><Shield size={16} /></div>
-            <div>
-              <div className="brand-name">GreenWood High</div>
-              <div className="brand-sub">Driver Transit ERP</div>
+          <div>
+            <span>DRIVER PORTAL</span>
+            <h1>{pageTitle}</h1>
+          </div>
+          <div className="platform-top-actions driver-header-actions">
+            <button className="driver-header-icon" type="button" title="Notifications" aria-label="Notifications">
+              <Bell size={18} />
+            </button>
+            <button className="driver-header-icon" type="button" title="Settings" aria-label="Settings">
+              <Settings size={18} />
+            </button>
+            <div className="driver-header-user">
+              <span>{(user.firstName?.[0] || 'D')}{(user.lastName?.[0] || '')}</span>
+              <div>
+                <strong>{[user.firstName, user.lastName].filter(Boolean).join(' ') || 'Driver'}</strong>
+                <small>{user.employeeId || 'Driver'}</small>
+              </div>
             </div>
           </div>
-        </div>
-
-        <div className="topbar-center">
-          <div className="route-badge">
-            <span className="dot-green status-dot"></span>
-            <span>#14 Whitefield Express</span>
-            <span className="sep">•</span>
-            <span>Heavy Bus</span>
-            <span className="sep">•</span>
-            <span className="mono">KA-01-MJ-9941</span>
-          </div>
-        </div>
-
-        <div className="topbar-right">
-          <div className="gps-status">
-            <span className="dot-green status-dot"></span>
-            <span>GPS LIVE (3.4 KB/S)</span>
-          </div>
-          <button className="btn btn-danger btn-sm sos-btn">
-            <AlertCircle size={13} /> SOS Alert
-          </button>
-          <div className="driver-badge">
-            <div className="driver-avatar">RB</div>
-            <div>
-              <div className="driver-name">Ramesh Babu</div>
-              <div className="driver-id">#DRV-007</div>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <div className="layout-body">
-        {/* Sidebar */}
-        <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
-          <div className="route-info-sidebar">
-            <span>● ROUTE 14</span>
-            <span className="mono">KA-01-MJ-9941</span>
-          </div>
-          <nav className="sidebar-nav">
-            {navItems.map(({ path, label, icon: Icon }) => (
-              <Link
-                key={path}
-                to={path}
-                className={`nav-item ${location.pathname === path ? 'nav-item-active' : ''}`}
-                onClick={() => setSidebarOpen(false)}
-              >
-                <Icon size={15} />
-                <span>{label}</span>
-              </Link>
-            ))}
-          </nav>
-          <div className="sidebar-driver">
-            <div className="driver-avatar sm">RB</div>
-            <div>
-              <div className="driver-name">Ramesh Babu</div>
-              <div className="driver-id">#DRV-007 • Driver</div>
-            </div>
-            <div className="dot-green status-dot"></div>
-          </div>
-        </aside>
-
-        {/* Overlay */}
-        {sidebarOpen && (
-          <div className="sidebar-overlay" onClick={() => setSidebarOpen(false)} />
-        )}
-
-        {/* Main content */}
-        <main className="main-content">
+        </header>
+        
+        <div className="driver-content">
           {children}
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import React from 'react'
 import './index.css'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import AttendanceTracker from './pages/AttendanceTracker.jsx'
@@ -25,10 +25,9 @@ import TimetableCalendar from './pages/TimetableCalendar.jsx'
 export default function App() {
   return (
     <div className="parent-dashboard-root">
-    <BrowserRouter>
       <Routes>
         <Route path="/" element={<Layout />}>
-          <Route index element={<Navigate to="/dashboard" replace />} />
+          <Route index element={<Navigate to="dashboard" replace />} />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="child-daily-pulse" element={<ChildDailyPulse />} />
           <Route path="school-timings" element={<SchoolTimings />} />
@@ -50,7 +49,6 @@ export default function App() {
           <Route path="family-profile" element={<FamilyProfile />} />
         </Route>
       </Routes>
-    </BrowserRouter>
     </div>
   )
 }

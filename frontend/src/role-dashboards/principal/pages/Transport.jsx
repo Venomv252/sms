@@ -1,8 +1,10 @@
 ﻿import React, { useEffect, useState } from "react";
-import { Bus, MapPin, Clock, AlertTriangle, TrendingUp } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Bus, MapPin, Clock, AlertTriangle, TrendingUp, CheckCircle, Users, Navigation } from "lucide-react";
 import { apiGet } from "../../../api.js";
 
 export default function Transport({ setError, setMessage }) {
+  const navigate = useNavigate();
   const [buses, setBuses] = useState([]);
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -80,6 +82,29 @@ export default function Transport({ setError, setMessage }) {
           <p>
             Monitor school buses, track active trips, and review transport operations.
           </p>
+        </div>
+        <div className="role-action-group">
+          <button
+            onClick={() => navigate("/transport/route-approvals")}
+            className="role-action-button"
+          >
+            <CheckCircle size={18} />
+            Route Approvals
+          </button>
+          <button
+            onClick={() => navigate("/transport/assignments")}
+            className="role-action-button"
+          >
+            <Users size={18} />
+            Student Assignments
+          </button>
+          <button
+            onClick={() => navigate("/transport/live")}
+            className="role-action-button"
+          >
+            <Navigation size={18} />
+            Live Tracking
+          </button>
         </div>
       </section>
 

@@ -12,6 +12,10 @@ import TimetableProxy from './pages/TimetableProxy'
 import ParentEscalations from './pages/ParentEscalations'
 import SafetyInfirmary from './pages/SafetyInfirmary'
 import ApprovalsLeaves from './pages/ApprovalsLeaves'
+import Transport from './pages/Transport'
+import LiveTracking from './pages/LiveTracking'
+import RouteApprovals from './pages/RouteApprovals'
+import StudentTransportAssignments from './pages/StudentTransportAssignments'
 
 function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -47,6 +51,10 @@ function App() {
               <Route path="/escalations" element={<ParentEscalations />} />
               <Route path="/safety" element={<SafetyInfirmary />} />
               <Route path="/approvals" element={<ApprovalsLeaves />} />
+              <Route path="/transport" element={<Transport />} />
+              <Route path="/transport/live" element={<LiveTracking />} />
+              <Route path="/transport/route-approvals" element={<RouteApprovals />} />
+              <Route path="/transport/assignments" element={<StudentTransportAssignments />} />
             </Routes>
           </div>
         </div>
