@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Users, MapPin, AlertTriangle, RefreshCw, Play, Square,
   CheckCircle, Clock, Fuel, Wrench, AlertCircle, Truck, Route,
-  UserCheck, Calendar, ArrowRight, TrendingUp, X
+  UserCheck, Calendar, ArrowRight, TrendingUp, X, Plus, List
 } from 'lucide-react';
 import { apiGet, apiPost } from '../../../api.js';
 import { useGPSTracking } from '../hooks/useGPSTracking.js';
@@ -19,6 +19,7 @@ export default function DriverCockpit() {
   const [profile, setProfile] = useState(null);
   const [showStartModal, setShowStartModal] = useState(false);
   const [startingTrip, setStartingTrip] = useState(false);
+  const [recentTrips, setRecentTrips] = useState([]);
 
   // Get user from sessionStorage
   const user = JSON.parse(
@@ -38,96 +39,18 @@ export default function DriverCockpit() {
     setError('');
 
     try {
-      // Try to fetch real data, fallback to mock data if endpoints don't exist
-      let dashData, profileData;
-      
-      try {
-        [dashData, profileData] = await Promise.all([
-          apiGet('/driver/dashboard'),
-          apiGet('/driver/profile'),
-        ]);
-      } catch (apiError) {
-        // If endpoints don't exist (404), use mock data
-        console.warn('Driver endpoints not available, using mock data:', apiError.message);
-        
-        // Mock dashboard data
-        dashData = {
-          hasAssignment: true,
-          todayStats: {
-            assignedStudents: 45,
-            pickedUpStudents: 38,
-            droppedOffStudents: 35,
-            remainingStudents: 7,
-            completedTrips: 2,
-            totalTrips: 4,
-          },
-          activeTrip: null,
-        };
-        
-        // Mock profile data
-        profileData = {
-          driver: {
-            id: 1,
-            name: user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : 'Demo Driver',
-            employeeId: user.employeeId || 'DRV-001',
-            phoneNumber: '+91 9876543210',
-          },
-          assignedBus: {
-            id: 1,
-            busNumber: '14',
-            registrationNumber: 'KA-01-MJ-9941',
-            capacity: 50,
-          },
-          assignedRoute: {
-            id: 1,
-            routeNumber: 'R-14',
-            routeName: 'Whitefield Express',
-            distance: '25',
-            duration: '45',
-            totalStudents: 45,
-            pickupPoints: [
-              {
-                id: 1,
-                name: 'Hope Farm Junction',
-                address: 'Whitefield Main Road',
-                estimatedTime: '07:00 AM',
-                studentsCount: 8,
-              },
-              {
-                id: 2,
-                name: 'ITPL Main Gate',
-                address: 'International Tech Park',
-                estimatedTime: '07:15 AM',
-                studentsCount: 12,
-              },
-              {
-                id: 3,
-                name: 'Marathahalli Bridge',
-                address: 'Outer Ring Road',
-                estimatedTime: '07:30 AM',
-                studentsCount: 10,
-              },
-              {
-                id: 4,
-                name: 'Prestige Tech Park',
-                address: 'Kadubeesanahalli',
-                estimatedTime: '07:45 AM',
-                studentsCount: 8,
-              },
-              {
-                id: 5,
-                name: 'Bellandur Gate',
-                address: 'Sarjapur Road',
-                estimatedTime: '08:00 AM',
-                studentsCount: 7,
-              },
-            ],
-          },
-        };
-      }
+      const [dashData, profileData] = await Promise.all([
+        apiGet('/driver/dashboard'),
+        apiGet('/driver/profile'),
+      ]);
 
       setDashboardData(dashData.data || dashData);
       setProfile(profileData.data || profileData);
+      
+      // Load recent trips if available
+      if (dashData.data?.recentTrips || dashData.recentTrips) {
+        setRecentTrips(dashData.data?.recentTrips || dashData.recentTrips || []);
+      }
     } catch (err) {
       console.error('Error loading dashboard:', err);
       setError(err.message || 'Failed to load dashboard data');
@@ -146,25 +69,10 @@ export default function DriverCockpit() {
     setError('');
 
     try {
-      try {
-        await apiPost('/driver/trips/start', {
-          routeName: profile.assignedRoute.routeName,
-        });
-      } catch (apiError) {
-        // If endpoint doesn't exist, simulate success with mock data
-        console.warn('Trip start endpoint not available, using mock response:', apiError.message);
-        
-        // Update dashboard with mock active trip
-        setDashboardData(prev => ({
-          ...prev,
-          activeTrip: {
-            id: Date.now(),
-            routeName: profile.assignedRoute.routeName,
-            startTime: new Date().toISOString(),
-            status: 'in_progress',
-          },
-        }));
-      }
+      await apiPost('/driver/trips/start', {
+        routeName: profile.assignedRoute.routeName,
+        routeId: profile.assignedRoute.id,
+      });
 
       setShowStartModal(false);
       await loadDashboard();
@@ -295,7 +203,7 @@ export default function DriverCockpit() {
             lastUpdate={lastUpdate}
           />
           <div style={{ marginTop: '16px', display: 'flex', gap: '10px' }}>
-            <button className="director-submit" style={{ background: '#fff', color: '#374151', border: '1px solid #d1d5db' }} onClick={() => navigate('/driver/route-waypoints')}>
+            <button className="director-submit" style={{ background: '#fff', color: '#374151', border: '1px solid #d1d5db' }} onClick={() => navigate('/driver/dashboard/route-waypoints')}>
               <MapPin size={14} /> View Route
             </button>
             <button className="director-submit" style={{ background: '#e53e3e' }} onClick={handleEndTrip}>
@@ -376,6 +284,86 @@ export default function DriverCockpit() {
         </section>
       </div>
 
+      {/* Route Management Section */}
+      <section className="superadmin-panel">
+        <div className="superadmin-section-title">
+          <div>
+            <h2>
+              <Route size={19} /> Route Management
+            </h2>
+            <p>Create and manage your routes</p>
+          </div>
+        </div>
+        <div className="network-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))' }}>
+          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' }} onClick={() => navigate('/driver/dashboard/create-route')}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '48px', height: '48px', borderRadius: '12px', background: 'rgba(255,255,255,0.2)' }}>
+              <Plus size={24} />
+            </div>
+            <div className="network-school-title" style={{ color: 'white' }}>
+              <strong>Create New Route</strong>
+              <span style={{ opacity: 0.9 }}>Use GPS to map route</span>
+            </div>
+            <ArrowRight size={16} style={{ marginLeft: 'auto' }} />
+          </button>
+          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/dashboard/my-routes')}>
+            <div className="network-school-mark">
+              <List size={20} />
+            </div>
+            <div className="network-school-title">
+              <strong>My Routes</strong>
+              <span>View all your routes</span>
+            </div>
+            <ArrowRight size={16} style={{ marginLeft: 'auto', color: '#2d8e6a' }} />
+          </button>
+        </div>
+      </section>
+
+      {/* Recent Trips */}
+      {recentTrips.length > 0 && (
+        <section className="superadmin-panel">
+          <div className="superadmin-section-title">
+            <div>
+              <h2>Recent Trips</h2>
+              <p>Your latest completed trips</p>
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {recentTrips.slice(0, 5).map((trip, idx) => (
+              <div key={trip.id || idx} className="platform-compact-row" style={{ padding: '12px 14px', border: '1px solid #e5e7eb', borderRadius: '8px' }}>
+                <div style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  background: trip.status === 'COMPLETED' ? '#d1fae5' : '#fef3c7',
+                  color: trip.status === 'COMPLETED' ? '#065f46' : '#92400e',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  flexShrink: 0
+                }}>
+                  {trip.status === 'COMPLETED' ? '✓' : '●'}
+                </div>
+                <div>
+                  <strong>{trip.routeName || 'Trip'}</strong>
+                  <small>{new Date(trip.startTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</small>
+                </div>
+                <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
+                  <b style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#6b7280' }}>
+                    <Clock size={12} />
+                    {trip.duration || 'N/A'}
+                  </b>
+                  {trip.studentsTransported && (
+                    <small style={{ fontSize: '10px', color: '#9ca3af' }}>{trip.studentsTransported} students</small>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Quick Actions */}
       <section className="superadmin-panel">
         <div className="superadmin-section-title">
@@ -385,7 +373,7 @@ export default function DriverCockpit() {
           </div>
         </div>
         <div className="network-grid">
-          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/student-roster')}>
+          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/dashboard/student-roster')}>
             <div className="network-school-mark">
               <Users size={20} />
             </div>
@@ -395,7 +383,7 @@ export default function DriverCockpit() {
             </div>
             <ArrowRight size={16} style={{ marginLeft: 'auto', color: '#2d8e6a' }} />
           </button>
-          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/route-waypoints')}>
+          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/dashboard/route-waypoints')}>
             <div className="network-school-mark">
               <MapPin size={20} />
             </div>
@@ -405,7 +393,7 @@ export default function DriverCockpit() {
             </div>
             <ArrowRight size={16} style={{ marginLeft: 'auto', color: '#2d8e6a' }} />
           </button>
-          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/fuel-expense')}>
+          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/dashboard/fuel-expense')}>
             <div className="network-school-mark">
               <Fuel size={20} />
             </div>
@@ -415,7 +403,7 @@ export default function DriverCockpit() {
             </div>
             <ArrowRight size={16} style={{ marginLeft: 'auto', color: '#2d8e6a' }} />
           </button>
-          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/breakdown')}>
+          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/dashboard/breakdown')}>
             <div className="network-school-mark">
               <Wrench size={20} />
             </div>
@@ -425,7 +413,7 @@ export default function DriverCockpit() {
             </div>
             <ArrowRight size={16} style={{ marginLeft: 'auto', color: '#2d8e6a' }} />
           </button>
-          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/incidents')}>
+          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/dashboard/incidents')}>
             <div className="network-school-mark">
               <AlertTriangle size={20} />
             </div>
@@ -435,7 +423,7 @@ export default function DriverCockpit() {
             </div>
             <ArrowRight size={16} style={{ marginLeft: 'auto', color: '#2d8e6a' }} />
           </button>
-          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/fleet-proximity')}>
+          <button className="network-card" style={{ cursor: 'pointer', transition: 'all 0.2s', border: '1px solid #e5e7eb' }} onClick={() => navigate('/driver/dashboard/fleet-proximity')}>
             <div className="network-school-mark">
               <MapPin size={20} />
             </div>
@@ -458,7 +446,7 @@ export default function DriverCockpit() {
               </h2>
               <p>{assignedRoute.pickupPoints.length} pickup points • {assignedRoute.totalStudents || 0} students</p>
             </div>
-            <button onClick={() => navigate('/driver/route-waypoints')}>
+            <button onClick={() => navigate('/driver/dashboard/route-waypoints')}>
               View Full Route
             </button>
           </div>
@@ -505,7 +493,7 @@ export default function DriverCockpit() {
                   fontWeight: '600',
                   cursor: 'pointer'
                 }}
-                onClick={() => navigate('/driver/route-waypoints')}
+                onClick={() => navigate('/driver/dashboard/route-waypoints')}
               >
                 Show {assignedRoute.pickupPoints.length - 5} more stops
               </button>

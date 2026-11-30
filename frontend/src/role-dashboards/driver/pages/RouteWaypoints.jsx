@@ -1,10 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import {
   Navigation, Clock, MapPin, ArrowLeft, RefreshCw, AlertTriangle, Users
 } from 'lucide-react';
 import { apiGet } from '../../../api.js';
 import './RouteWaypoints.css';
+
+// Fix Leaflet default icon
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+});
 
 export default function RouteWaypoints() {
   const navigate = useNavigate();
@@ -143,40 +154,118 @@ export default function RouteWaypoints() {
         </div>
       </div>
 
-      {/* Map Placeholder */}
+      {/* Interactive Map */}
       <div className="card" style={{ marginBottom: '16px' }}>
-        <div style={{
-          height: '300px',
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          borderRadius: '12px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: '#fff',
-          position: 'relative',
-          overflow: 'hidden'
-        }}>
-          <div style={{ textAlign: 'center', zIndex: 1 }}>
-            <MapPin size={48} style={{ margin: '0 auto 12px', opacity: 0.9 }} />
-            <div style={{ fontSize: '18px', fontWeight: '600', marginBottom: '8px' }}>
-              Interactive Route Map
+        <div style={{ borderRadius: '12px', overflow: 'hidden', height: '400px' }}>
+          {pickupPoints.length > 0 ? (
+            <MapContainer 
+              center={[pickupPoints[0].latitude, pickupPoints[0].longitude]} 
+              zoom={13} 
+              style={{ height: '100%', width: '100%' }}
+            >
+              <TileLayer
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              />
+
+              {/* Pickup points markers */}
+              {pickupPoints.map((point, index) => {
+                const isStart = index === 0;
+                const isEnd = index === pickupPoints.length - 1;
+                
+                const icon = L.divIcon({
+                  className: '',
+                  html: `<div style="
+                    background: ${isStart ? '#10b981' : isEnd ? '#ef4444' : '#2d8e6a'};
+                    width: 36px;
+                    height: 36px;
+                    border-radius: 50%;
+                    border: 3px solid white;
+                    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 14px;
+                    font-weight: 700;
+                    color: white;
+                  ">${isStart ? '🏁' : isEnd ? '🏁' : index + 1}</div>`,
+                  iconSize: [36, 36],
+                  iconAnchor: [18, 18],
+                });
+
+                return (
+                  <Marker key={point.id} position={[point.latitude, point.longitude]} icon={icon}>
+                    <Popup>
+                      <div style={{ minWidth: '150px' }}>
+                        <strong style={{ fontSize: '14px' }}>{index + 1}. {point.name}</strong>
+                        {point.address && (
+                          <>
+                            <br />
+                            <span style={{ fontSize: '12px', color: '#666' }}>{point.address}</span>
+                          </>
+                        )}
+                        {point.estimatedTime && (
+                          <>
+                            <br />
+                            <span style={{ fontSize: '11px', color: '#999' }}>
+                              <Clock size={11} style={{ display: 'inline', marginRight: '4px' }} />
+                              ETA: {point.estimatedTime}
+                            </span>
+                          </>
+                        )}
+                        {point.studentCount !== undefined && (
+                          <>
+                            <br />
+                            <span style={{ fontSize: '11px', color: '#666' }}>
+                              <Users size={11} style={{ display: 'inline', marginRight: '4px' }} />
+                              {point.studentCount} student{point.studentCount !== 1 ? 's' : ''}
+                            </span>
+                          </>
+                        )}
+                        <br />
+                        <span style={{ fontSize: '10px', color: '#aaa' }}>
+                          📍 {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}
+                        </span>
+                      </div>
+                    </Popup>
+                  </Marker>
+                );
+              })}
+
+              {/* Route polyline */}
+              {pickupPoints.length > 1 && (
+                <Polyline
+                  positions={pickupPoints.map((p) => [p.latitude, p.longitude])}
+                  color="#2d8e6a"
+                  weight={4}
+                  opacity={0.7}
+                  dashArray="10,5"
+                />
+              )}
+            </MapContainer>
+          ) : (
+            <div style={{
+              height: '100%',
+              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+              borderRadius: '12px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#fff',
+              position: 'relative',
+              overflow: 'hidden'
+            }}>
+              <div style={{ textAlign: 'center', zIndex: 1 }}>
+                <MapPin size={48} style={{ margin: '0 auto 12px', opacity: 0.9 }} />
+                <div style={{ fontSize: '18px', fontWeight: '600', marginBottom: '8px' }}>
+                  No Route Data Available
+                </div>
+                <div style={{ fontSize: '13px', opacity: 0.9 }}>
+                  Route pickup points will be displayed here
+                </div>
+              </div>
             </div>
-            <div style={{ fontSize: '13px', opacity: 0.9 }}>
-              Map visualization will be displayed here with MapLibre GL JS
-            </div>
-            <div style={{ fontSize: '11px', opacity: 0.7, marginTop: '8px' }}>
-              Using OpenFreeMap tiles (no API key required)
-            </div>
-          </div>
-          <div style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundImage: 'radial-gradient(circle at 20% 50%, rgba(255,255,255,0.1) 0%, transparent 50%), radial-gradient(circle at 80% 80%, rgba(255,255,255,0.1) 0%, transparent 50%)',
-            pointerEvents: 'none'
-          }} />
+          )}
         </div>
       </div>
 

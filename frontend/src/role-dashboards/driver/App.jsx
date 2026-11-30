@@ -14,8 +14,10 @@ import Breakdown from "./pages/Breakdown";
 import FuelExpense from "./pages/FuelExpense";
 import Incidents from "./pages/Incidents";
 import EmergencyHotlines from "./pages/EmergencyHotlines";
+import EmergencyAssistance from "./pages/EmergencyAssistance";
 import CreateRoute from "./pages/CreateRoute";
 import MyRoutes from "./pages/MyRoutes";
+import Settings from "./pages/Settings";
 
 export default function App() {
   return (
@@ -81,6 +83,16 @@ export default function App() {
         <Route
           path="emergency-hotlines"
           element={<EmergencyHotlines />}
+        />
+
+        <Route
+          path="emergency-assistance"
+          element={<EmergencyAssistance />}
+        />
+
+        <Route
+          path="settings"
+          element={<Settings />}
         />
 
         {/* Fallback */}

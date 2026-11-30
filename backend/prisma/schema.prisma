@@ -115,17 +115,19 @@ model School {
 }
 
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  username     String   @unique
-  password     String
-  role         UserRole @default(STUDENT)
-  schoolId     String?
-  firstName    String
-  lastName     String
-  tokenVersion Int      @default(1) // Increment to invalidate all user sessions
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                 String    @id @default(uuid())
+  email              String    @unique
+  username           String    @unique
+  password           String
+  role               UserRole  @default(STUDENT)
+  schoolId           String?
+  firstName          String
+  lastName           String
+  tokenVersion       Int       @default(1) // Increment to invalidate all user sessions
+  mustChangePassword Boolean   @default(false) // Force password change on next login
+  lastPasswordChange DateTime? // Track when password was last changed
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   school         School? @relation(fields: [schoolId], references: [id], onDelete: SetNull)
   ownedSchools   DirectorSchool[]
@@ -772,12 +774,13 @@ model Driver {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  assignedRoutes BusRoute[]
-  pickupLogs     StudentPickupLog[]
-  fuelExpenses   FuelExpense[]
-  breakdowns     VehicleBreakdown[]
-  incidents      Incident[]
+  user                     User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignedRoutes           BusRoute[]
+  pickupLogs               StudentPickupLog[]
+  fuelExpenses             FuelExpense[]
+  breakdowns               VehicleBreakdown[]
+  incidents                Incident[]
+  personalEmergencyContacts DriverEmergencyContact[]  // Driver's personal emergency contacts
 
   @@index([userId])
   @@index([isActive])
@@ -980,6 +983,23 @@ model EmergencyContact {
 
   @@index([schoolId, isActive, priority])
   @@map("emergency_contacts")
+}
+
+// Driver's personal emergency contacts
+model DriverEmergencyContact {
+  id             String   @id @default(uuid())
+  driverId       String
+  name           String
+  relationship   String   // Spouse, Parent, Sibling, Friend, etc.
+  phoneNumber    String
+  alternatePhone String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  driver Driver @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([driverId])
+  @@map("driver_emergency_contacts")
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

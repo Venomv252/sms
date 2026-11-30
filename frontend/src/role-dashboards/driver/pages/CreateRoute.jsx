@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap } from 'react-leaflet';
 import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 import {
   MapPin, Plus, Edit, Trash2, Save, ArrowUp, ArrowDown, Navigation,
-  Clock, CheckCircle, AlertTriangle, RefreshCw, X, Send
+  Clock, CheckCircle, AlertTriangle, RefreshCw, X, Send, Locate
 } from 'lucide-react';
 import { apiGet, apiPost, apiPatch, apiDelete } from '../../../api.js';
 
@@ -16,9 +17,21 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 });
 
+// Custom map controller to update center
+function MapController({ center, zoom }) {
+  const map = useMap();
+  useEffect(() => {
+    if (center) {
+      map.flyTo(center, zoom || map.getZoom(), { duration: 1 });
+    }
+  }, [center, zoom, map]);
+  return null;
+}
+
 export default function CreateRoute() {
   const navigate = useNavigate();
   const { id } = useParams(); // For editing existing route
+  const mapRef = useRef(null);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -31,6 +44,7 @@ export default function CreateRoute() {
   const [description, setDescription] = useState('');
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   const [currentLocation, setCurrentLocation] = useState(null);
+  const [gpsStatus, setGpsStatus] = useState('idle'); // idle | requesting | active | error
   
   // Pickup point form
   const [showLocationForm, setShowLocationForm] = useState(false);
@@ -106,6 +120,7 @@ export default function CreateRoute() {
     }
 
     setIsGettingLocation(true);
+    setGpsStatus('requesting');
     setError('');
 
     navigator.geolocation.getCurrentPosition(
@@ -119,11 +134,14 @@ export default function CreateRoute() {
         }));
         setMapCenter([latitude, longitude]);
         setMapZoom(16);
+        setGpsStatus('active');
         setIsGettingLocation(false);
         setShowLocationForm(true);
+        setSuccess(`📍 Location captured: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
       },
       (err) => {
         setIsGettingLocation(false);
+        setGpsStatus('error');
         switch (err.code) {
           case err.PERMISSION_DENIED:
             setError('Location permission denied. Please enable location access in your browser settings.');
@@ -271,7 +289,7 @@ export default function CreateRoute() {
       await apiPost(`/driver/routes/${route.id}/submit`, {});
       setSuccess('Route submitted for approval!');
       setTimeout(() => {
-        navigate('/driver/my-routes');
+        navigate('/driver/dashboard/my-routes');
       }, 2000);
     } catch (err) {
       setError(err.message || 'Failed to submit route');
@@ -437,23 +455,46 @@ export default function CreateRoute() {
               </h2>
               <p>Use GPS to record pickup locations along your route</p>
             </div>
-            {!showLocationForm && (
-              <button
-                className="director-submit"
-                onClick={handleGetCurrentLocation}
-                disabled={isGettingLocation}
-              >
-                {isGettingLocation ? (
-                  <>
-                    <RefreshCw size={14} className="spin" /> Getting Location...
-                  </>
-                ) : (
-                  <>
-                    <Navigation size={14} /> Add Current Location
-                  </>
-                )}
-              </button>
-            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {gpsStatus !== 'idle' && (
+                <span style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  fontSize: '12px',
+                  padding: '6px 12px',
+                  borderRadius: '6px',
+                  background: gpsStatus === 'active' ? '#d1fae5' : gpsStatus === 'requesting' ? '#fef3c7' : '#fee2e2',
+                  color: gpsStatus === 'active' ? '#065f46' : gpsStatus === 'requesting' ? '#92400e' : '#991b1b'
+                }}>
+                  <span style={{
+                    width: '8px',
+                    height: '8px',
+                    borderRadius: '50%',
+                    background: gpsStatus === 'active' ? '#10b981' : gpsStatus === 'requesting' ? '#f59e0b' : '#ef4444',
+                    animation: gpsStatus === 'requesting' ? 'pulse 2s infinite' : 'none'
+                  }} />
+                  GPS {gpsStatus}
+                </span>
+              )}
+              {!showLocationForm && (
+                <button
+                  className="director-submit"
+                  onClick={handleGetCurrentLocation}
+                  disabled={isGettingLocation}
+                >
+                  {isGettingLocation ? (
+                    <>
+                      <RefreshCw size={14} className="spin" /> Getting Location...
+                    </>
+                  ) : (
+                    <>
+                      <Locate size={14} /> Capture Current Location
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
           </div>
 
           {showLocationForm && (
@@ -557,39 +598,96 @@ export default function CreateRoute() {
         </section>
       )}
 
-      {/* Map View */}
-      {route && pickupPoints.length > 0 && (
-        <section className="superadmin-panel">
-          <div className="superadmin-section-title">
-            <div>
-              <h2>
-                <MapPin size={19} /> Route Map
-              </h2>
-              <p>{pickupPoints.length} pickup points recorded</p>
-            </div>
+      {/* Map View - Always visible */}
+      <section className="superadmin-panel">
+        <div className="superadmin-section-title">
+          <div>
+            <h2>
+              <MapPin size={19} /> Route Map
+            </h2>
+            <p>
+              {pickupPoints.length === 0 
+                ? 'Add pickup points to see them on the map' 
+                : `${pickupPoints.length} pickup point${pickupPoints.length !== 1 ? 's' : ''} recorded`}
+            </p>
           </div>
+          {pickupPoints.length > 0 && (
+            <button
+              onClick={() => {
+                if (pickupPoints.length > 0) {
+                  const firstPoint = pickupPoints[0];
+                  setMapCenter([firstPoint.latitude, firstPoint.longitude]);
+                  setMapZoom(13);
+                }
+              }}
+              style={{
+                padding: '8px 12px',
+                background: '#fff',
+                color: '#374151',
+                border: '1px solid #d1d5db',
+                borderRadius: '8px',
+                fontSize: '12px',
+                fontWeight: '600',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px'
+              }}
+            >
+              <MapPin size={14} /> Fit to Route
+            </button>
+          )}
+        </div>
 
-          <div style={{ borderRadius: '12px', overflow: 'hidden', border: '1px solid #e5e7eb', height: '400px' }}>
-            <MapContainer center={mapCenter} zoom={mapZoom} style={{ height: '100%', width: '100%' }}>
-              <TileLayer
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                attribution='&copy; OpenStreetMap contributors'
-              />
+        <div style={{ 
+          borderRadius: '12px', 
+          overflow: 'hidden', 
+          border: '1px solid #e5e7eb', 
+          height: pickupPoints.length > 0 ? '450px' : '350px',
+          position: 'relative'
+        }}>
+          <MapContainer 
+            center={mapCenter} 
+            zoom={mapZoom} 
+            style={{ height: '100%', width: '100%' }}
+            ref={mapRef}
+          >
+            <TileLayer
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            />
+            <MapController center={mapCenter} zoom={mapZoom} />
 
-              {pickupPoints.map((point, index) => {
-                const icon = L.divIcon({
-                  className: '',
-                  html: `<div style="background:#2d8e6a;width:32px;height:32px;border-radius:50%;border:3px solid white;box-shadow:0 2px 8px rgba(45,142,106,0.5);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:white;">${
-                    index + 1
-                  }</div>`,
-                  iconSize: [32, 32],
-                  iconAnchor: [16, 16],
-                });
+            {/* Pickup points markers */}
+            {pickupPoints.map((point, index) => {
+              const isStart = index === 0;
+              const isEnd = index === pickupPoints.length - 1;
+              
+              const icon = L.divIcon({
+                className: '',
+                html: `<div style="
+                  background: ${isStart ? '#10b981' : isEnd ? '#ef4444' : '#2d8e6a'};
+                  width: 36px;
+                  height: 36px;
+                  border-radius: 50%;
+                  border: 3px solid white;
+                  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+                  display: flex;
+                  align-items: center;
+                  justify-content: center;
+                  font-size: 14px;
+                  font-weight: 700;
+                  color: white;
+                ">${isStart ? '🏁' : isEnd ? '🏁' : index + 1}</div>`,
+                iconSize: [36, 36],
+                iconAnchor: [18, 18],
+              });
 
-                return (
-                  <Marker key={point.id} position={[point.latitude, point.longitude]} icon={icon}>
-                    <Popup>
-                      <strong>{index + 1}. {point.name}</strong>
+              return (
+                <Marker key={point.id} position={[point.latitude, point.longitude]} icon={icon}>
+                  <Popup>
+                    <div style={{ minWidth: '150px' }}>
+                      <strong style={{ fontSize: '14px' }}>{index + 1}. {point.name}</strong>
                       {point.address && (
                         <>
                           <br />
@@ -599,38 +697,90 @@ export default function CreateRoute() {
                       {point.estimatedTime && (
                         <>
                           <br />
-                          <span style={{ fontSize: '11px', color: '#999' }}>ETA: {point.estimatedTime}</span>
+                          <span style={{ fontSize: '11px', color: '#999' }}>
+                            <Clock size={11} style={{ display: 'inline', marginRight: '4px' }} />
+                            ETA: {point.estimatedTime}
+                          </span>
                         </>
                       )}
-                    </Popup>
-                  </Marker>
-                );
-              })}
+                      <br />
+                      <span style={{ fontSize: '10px', color: '#aaa' }}>
+                        📍 {point.latitude.toFixed(5)}, {point.longitude.toFixed(5)}
+                      </span>
+                    </div>
+                  </Popup>
+                </Marker>
+              );
+            })}
 
-              {pickupPoints.length > 1 && (
-                <Polyline
-                  positions={pickupPoints.map((p) => [p.latitude, p.longitude])}
-                  color="#2d8e6a"
-                  weight={3}
-                  opacity={0.7}
-                />
-              )}
+            {/* Route polyline */}
+            {pickupPoints.length > 1 && (
+              <Polyline
+                positions={pickupPoints.map((p) => [p.latitude, p.longitude])}
+                color="#2d8e6a"
+                weight={4}
+                opacity={0.7}
+                dashArray="10,5"
+              />
+            )}
 
-              {currentLocation && (
-                <Marker
-                  position={[currentLocation.latitude, currentLocation.longitude]}
-                  icon={L.divIcon({
-                    className: '',
-                    html: `<div style="background:#3b82f6;width:16px;height:16px;border-radius:50%;border:3px solid white;box-shadow:0 0 0 rgba(59,130,246,0.4);animation:pulse 2s infinite;"></div>`,
-                    iconSize: [16, 16],
-                    iconAnchor: [8, 8],
-                  })}
-                />
-              )}
-            </MapContainer>
-          </div>
-        </section>
-      )}
+            {/* Current location marker (blue pulsing dot) */}
+            {currentLocation && (
+              <Marker
+                position={[currentLocation.latitude, currentLocation.longitude]}
+                icon={L.divIcon({
+                  className: '',
+                  html: `<div style="
+                    background: #3b82f6;
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 50%;
+                    border: 3px solid white;
+                    box-shadow: 0 0 10px rgba(59,130,246,0.6);
+                    animation: pulse 2s infinite;
+                  "></div>`,
+                  iconSize: [20, 20],
+                  iconAnchor: [10, 10],
+                })}
+              >
+                <Popup>
+                  <strong>📍 Your Current Location</strong>
+                  <br />
+                  <span style={{ fontSize: '11px' }}>
+                    {currentLocation.latitude.toFixed(5)}, {currentLocation.longitude.toFixed(5)}
+                  </span>
+                </Popup>
+              </Marker>
+            )}
+          </MapContainer>
+          
+          {/* Map overlay instructions */}
+          {pickupPoints.length === 0 && !currentLocation && (
+            <div style={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              background: 'rgba(255,255,255,0.95)',
+              padding: '24px',
+              borderRadius: '12px',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+              textAlign: 'center',
+              maxWidth: '300px',
+              zIndex: 1000,
+              pointerEvents: 'none'
+            }}>
+              <Locate size={32} style={{ color: '#2d8e6a', margin: '0 auto 12px' }} />
+              <div style={{ fontSize: '14px', fontWeight: '600', color: '#1f2937', marginBottom: '8px' }}>
+                Start Recording Route
+              </div>
+              <div style={{ fontSize: '12px', color: '#6b7280' }}>
+                Tap "Capture Current Location" to add your first pickup point
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Pickup Points List */}
       {route && pickupPoints.length > 0 && (
@@ -814,11 +964,20 @@ export default function CreateRoute() {
       <style>{`
         @keyframes pulse {
           0%, 100% {
-            box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
+            box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.6);
           }
           50% {
             box-shadow: 0 0 0 10px rgba(59, 130, 246, 0);
           }
+        }
+        
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        
+        .spin {
+          animation: spin 1s linear infinite;
         }
       `}</style>
     </>

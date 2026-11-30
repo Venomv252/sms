@@ -3,6 +3,8 @@ import prisma from "../config/prisma.js";
 import { auth, allowRoles } from "../middleware/auth.js";
 import { broadcastBusLocation } from "../services/websocket.js";
 import { checkProximityNotifications, sendTripStartedNotifications } from "../services/notificationService.js";
+import { calculateDistance, isGPSDataFresh, sortByDistance, filterByRadius } from "../utils/geoUtils.js";
+import { findNearbyPoliceStations } from "../services/policeStationService.js";
 
 const router = Router();
 
@@ -1600,6 +1602,458 @@ router.get("/emergency-contacts", async (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DRIVER PERSONAL EMERGENCY CONTACTS
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * GET /api/driver/personal-emergency-contacts
+ * Get driver's personal emergency contacts
+ */
+router.get("/personal-emergency-contacts", async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+
+    const driver = await prisma.driver.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+
+    if (!driver) {
+      return res.status(404).json({
+        status: "error",
+        message: "Driver profile not found",
+      });
+    }
+
+    const contacts = await prisma.driverEmergencyContact.findMany({
+      where: { driverId: driver.id },
+      orderBy: { createdAt: "desc" },
+    });
+
+    return res.json({
+      status: "success",
+      data: {
+        contacts: contacts.map((contact) => ({
+          id: contact.id,
+          name: contact.name,
+          relationship: contact.relationship,
+          phoneNumber: contact.phoneNumber,
+          alternatePhone: contact.alternatePhone,
+          createdAt: contact.createdAt,
+          updatedAt: contact.updatedAt,
+        })),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /api/driver/personal-emergency-contacts
+ * Add a personal emergency contact
+ */
+router.post("/personal-emergency-contacts", async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { name, relationship, phoneNumber, alternatePhone } = req.body;
+
+    // Validation
+    if (!name || !relationship || !phoneNumber) {
+      return res.status(400).json({
+        status: "error",
+        message: "Name, relationship, and phone number are required",
+      });
+    }
+
+    // Basic phone number validation (allows various formats)
+    const phoneRegex = /^[\d\s\+\-\(\)]+$/;
+    if (!phoneRegex.test(phoneNumber)) {
+      return res.status(400).json({
+        status: "error",
+        message: "Invalid phone number format",
+      });
+    }
+
+    if (alternatePhone && !phoneRegex.test(alternatePhone)) {
+      return res.status(400).json({
+        status: "error",
+        message: "Invalid alternate phone number format",
+      });
+    }
+
+    const driver = await prisma.driver.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+
+    if (!driver) {
+      return res.status(404).json({
+        status: "error",
+        message: "Driver profile not found",
+      });
+    }
+
+    // Check maximum contacts limit (5)
+    const existingCount = await prisma.driverEmergencyContact.count({
+      where: { driverId: driver.id },
+    });
+
+    if (existingCount >= 5) {
+      return res.status(400).json({
+        status: "error",
+        message: "Maximum 5 emergency contacts allowed. Please delete an existing contact first.",
+      });
+    }
+
+    const contact = await prisma.driverEmergencyContact.create({
+      data: {
+        driverId: driver.id,
+        name: name.trim(),
+        relationship: relationship.trim(),
+        phoneNumber: phoneNumber.trim(),
+        alternatePhone: alternatePhone ? alternatePhone.trim() : null,
+      },
+    });
+
+    return res.status(201).json({
+      status: "success",
+      message: "Emergency contact added successfully",
+      data: { contact },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * PATCH /api/driver/personal-emergency-contacts/:id
+ * Update a personal emergency contact
+ */
+router.patch("/personal-emergency-contacts/:id", async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { id } = req.params;
+    const { name, relationship, phoneNumber, alternatePhone } = req.body;
+
+    const driver = await prisma.driver.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+
+    if (!driver) {
+      return res.status(404).json({
+        status: "error",
+        message: "Driver profile not found",
+      });
+    }
+
+    // Verify ownership
+    const existingContact = await prisma.driverEmergencyContact.findUnique({
+      where: { id },
+    });
+
+    if (!existingContact) {
+      return res.status(404).json({
+        status: "error",
+        message: "Contact not found",
+      });
+    }
+
+    if (existingContact.driverId !== driver.id) {
+      return res.status(403).json({
+        status: "error",
+        message: "Not authorized to update this contact",
+      });
+    }
+
+    // Phone validation if provided
+    const phoneRegex = /^[\d\s\+\-\(\)]+$/;
+    if (phoneNumber && !phoneRegex.test(phoneNumber)) {
+      return res.status(400).json({
+        status: "error",
+        message: "Invalid phone number format",
+      });
+    }
+
+    if (alternatePhone && !phoneRegex.test(alternatePhone)) {
+      return res.status(400).json({
+        status: "error",
+        message: "Invalid alternate phone number format",
+      });
+    }
+
+    const updatedContact = await prisma.driverEmergencyContact.update({
+      where: { id },
+      data: {
+        ...(name && { name: name.trim() }),
+        ...(relationship && { relationship: relationship.trim() }),
+        ...(phoneNumber && { phoneNumber: phoneNumber.trim() }),
+        ...(alternatePhone !== undefined && {
+          alternatePhone: alternatePhone ? alternatePhone.trim() : null,
+        }),
+      },
+    });
+
+    return res.json({
+      status: "success",
+      message: "Contact updated successfully",
+      data: { contact: updatedContact },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * DELETE /api/driver/personal-emergency-contacts/:id
+ * Delete a personal emergency contact
+ */
+router.delete("/personal-emergency-contacts/:id", async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { id } = req.params;
+
+    const driver = await prisma.driver.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
+
+    if (!driver) {
+      return res.status(404).json({
+        status: "error",
+        message: "Driver profile not found",
+      });
+    }
+
+    // Verify ownership
+    const existingContact = await prisma.driverEmergencyContact.findUnique({
+      where: { id },
+    });
+
+    if (!existingContact) {
+      return res.status(404).json({
+        status: "error",
+        message: "Contact not found",
+      });
+    }
+
+    if (existingContact.driverId !== driver.id) {
+      return res.status(403).json({
+        status: "error",
+        message: "Not authorized to delete this contact",
+      });
+    }
+
+    await prisma.driverEmergencyContact.delete({
+      where: { id },
+    });
+
+    return res.json({
+      status: "success",
+      message: "Contact deleted successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// NEARBY BUSES AND POLICE STATIONS
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * GET /api/driver/nearby-buses
+ * Get nearby school buses based on current location
+ */
+router.get("/nearby-buses", async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const schoolId = req.user.schoolId;
+
+    if (!schoolId) {
+      return res.json({
+        status: "success",
+        data: { nearbyBuses: [] },
+      });
+    }
+
+    const driver = await prisma.driver.findUnique({
+      where: { userId },
+      include: {
+        assignedRoutes: {
+          where: { isActive: true },
+          select: { busId: true },
+        },
+      },
+    });
+
+    if (!driver || !driver.assignedRoutes.length) {
+      return res.json({
+        status: "success",
+        data: { nearbyBuses: [] },
+      });
+    }
+
+    const myBusId = driver.assignedRoutes[0].busId;
+
+    // Get current bus location from latest trip
+    const myBus = await prisma.trip.findFirst({
+      where: {
+        busId: myBusId,
+        status: "IN_PROGRESS",
+        currentLatitude: { not: null },
+        currentLongitude: { not: null },
+      },
+      select: {
+        currentLatitude: true,
+        currentLongitude: true,
+      },
+      orderBy: { startTime: "desc" },
+    });
+
+    if (!myBus || !myBus.currentLatitude || !myBus.currentLongitude) {
+      return res.json({
+        status: "success",
+        data: {
+          nearbyBuses: [],
+          message: "Current location not available. Start a trip and enable GPS to see nearby buses.",
+        },
+      });
+    }
+
+    const myLat = myBus.currentLatitude;
+    const myLon = myBus.currentLongitude;
+
+    // Find all active trips from other buses in the same school
+    const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+
+    const otherTrips = await prisma.trip.findMany({
+      where: {
+        status: "IN_PROGRESS",
+        busId: { not: myBusId },
+        currentLatitude: { not: null },
+        currentLongitude: { not: null },
+        lastLocationUpdate: { gte: fiveMinutesAgo }, // Fresh GPS data only
+        bus: {
+          schoolId: schoolId, // Same school only
+          isActive: true,
+        },
+      },
+      include: {
+        bus: {
+          select: {
+            busNumber: true,
+            registrationNumber: true,
+          },
+        },
+        route: {
+          include: {
+            driver: {
+              include: {
+                user: {
+                  select: {
+                    firstName: true,
+                    lastName: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    // Calculate distances and sort
+    const busesWithDistance = otherTrips
+      .map((trip) => ({
+        busId: trip.busId,
+        busNumber: trip.bus.busNumber,
+        registrationNumber: trip.bus.registrationNumber,
+        distance: calculateDistance(
+          myLat,
+          myLon,
+          trip.currentLatitude,
+          trip.currentLongitude
+        ),
+        lastLocation: {
+          lat: trip.currentLatitude,
+          lon: trip.currentLongitude,
+        },
+        lastUpdate: trip.lastLocationUpdate,
+        isGPSFresh: isGPSDataFresh(trip.lastLocationUpdate, 5),
+        driverName: trip.route?.driver
+          ? `${trip.route.driver.user.firstName} ${trip.route.driver.user.lastName}`
+          : "Unknown",
+        driverPhone: trip.route?.driver?.phoneNumber || null,
+        isActive: true,
+      }))
+      .filter((bus) => bus.distance <= 10) // Within 10km
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 10); // Top 10 nearest
+
+    return res.json({
+      status: "success",
+      data: {
+        nearbyBuses: busesWithDistance,
+        currentLocation: { lat: myLat, lon: myLon },
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/driver/nearest-police-stations
+ * Get nearest police stations based on provided coordinates
+ */
+router.get("/nearest-police-stations", async (req, res, next) => {
+  try {
+    const { lat, lng } = req.query;
+
+    if (!lat || !lng) {
+      return res.status(400).json({
+        status: "error",
+        message: "Latitude (lat) and longitude (lng) are required",
+      });
+    }
+
+    const latitude = parseFloat(lat);
+    const longitude = parseFloat(lng);
+
+    if (isNaN(latitude) || isNaN(longitude)) {
+      return res.status(400).json({
+        status: "error",
+        message: "Invalid coordinates",
+      });
+    }
+
+    // Find nearby police stations using Nominatim API
+    const policeStations = await findNearbyPoliceStations(latitude, longitude, 10, 5);
+
+    return res.json({
+      status: "success",
+      data: {
+        policeStations,
+        searchLocation: { lat: latitude, lon: longitude },
+      },
+    });
+  } catch (error) {
+    console.error("Error in nearest-police-stations endpoint:", error);
+    
+    // Return empty array on error to prevent dashboard crashes
+    return res.json({
+      status: "success",
+      data: {
+        policeStations: [],
+        error: "Unable to fetch police stations at this time. Please try again later.",
+      },
+    });
   }
 });
 

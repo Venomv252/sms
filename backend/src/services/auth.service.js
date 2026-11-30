@@ -24,6 +24,8 @@ const safeUserSelect = {
   firstName: true,
   lastName: true,
   tokenVersion: true,
+  mustChangePassword: true,
+  lastPasswordChange: true,
   createdAt: true,
 };
 
@@ -144,26 +146,104 @@ async function getMe(userId) {
 
 async function changePassword(userId, currentPassword, newPassword) {
   if (!currentPassword || !newPassword) {
-    throw fail("Both passwords are required", 400);
+    throw fail("Both current and new passwords are required", 400);
   }
-  if (typeof newPassword !== "string" || newPassword.length < 10 || newPassword.length > 72) {
-    throw fail("New password must be between 10 and 72 characters", 400);
+  
+  // Password strength validation
+  if (typeof newPassword !== "string" || newPassword.length < 8 || newPassword.length > 72) {
+    throw fail("New password must be between 8 and 72 characters", 400);
   }
+  
+  // Check for uppercase, lowercase, and number
+  if (!/[A-Z]/.test(newPassword)) {
+    throw fail("Password must contain at least one uppercase letter", 400);
+  }
+  if (!/[a-z]/.test(newPassword)) {
+    throw fail("Password must contain at least one lowercase letter", 400);
+  }
+  if (!/[0-9]/.test(newPassword)) {
+    throw fail("Password must contain at least one number", 400);
+  }
+  
   if (currentPassword === newPassword) {
-    throw fail("New password must differ from current password", 400);
+    throw fail("New password must be different from current password", 400);
   }
 
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw fail("User not found", 404);
-  if (!(await bcrypt.compare(currentPassword, user.password))) {
+  
+  // Verify current password
+  const currentPasswordMatches = await bcrypt.compare(currentPassword, user.password);
+  if (!currentPasswordMatches) {
     throw fail("Current password is incorrect", 401);
   }
 
+  // Hash new password and update with additional fields
+  const newPasswordHash = await bcrypt.hash(newPassword, config.bcrypt.saltRounds);
+  
   await prisma.user.update({
     where: { id: userId },
-    data: { password: await bcrypt.hash(newPassword, config.bcrypt.saltRounds) },
+    data: { 
+      password: newPasswordHash,
+      mustChangePassword: false, // Clear mandatory password change flag
+      lastPasswordChange: new Date(),
+      tokenVersion: { increment: 1 }, // Invalidate all existing sessions
+    },
   });
+  
   return true;
 }
 
-export default { register, login, getMe, changePassword };
+/**
+ * Force change password (used when mustChangePassword flag is true)
+ * Does not require current password
+ */
+async function forceChangePassword(userId, newPassword, confirmPassword) {
+  if (!newPassword || !confirmPassword) {
+    throw fail("New password and confirmation are required", 400);
+  }
+  
+  if (newPassword !== confirmPassword) {
+    throw fail("Passwords do not match", 400);
+  }
+  
+  // Password strength validation
+  if (typeof newPassword !== "string" || newPassword.length < 8 || newPassword.length > 72) {
+    throw fail("Password must be between 8 and 72 characters", 400);
+  }
+  
+  // Check for uppercase, lowercase, and number
+  if (!/[A-Z]/.test(newPassword)) {
+    throw fail("Password must contain at least one uppercase letter", 400);
+  }
+  if (!/[a-z]/.test(newPassword)) {
+    throw fail("Password must contain at least one lowercase letter", 400);
+  }
+  if (!/[0-9]/.test(newPassword)) {
+    throw fail("Password must contain at least one number", 400);
+  }
+
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw fail("User not found", 404);
+  
+  if (!user.mustChangePassword) {
+    throw fail("Password change not required", 400);
+  }
+
+  // Hash new password and update
+  const newPasswordHash = await bcrypt.hash(newPassword, config.bcrypt.saltRounds);
+  
+  await prisma.user.update({
+    where: { id: userId },
+    data: { 
+      password: newPasswordHash,
+      mustChangePassword: false,
+      lastPasswordChange: new Date(),
+      tokenVersion: { increment: 1 }, // Invalidate all existing sessions
+    },
+  });
+  
+  return true;
+}
+
+export default { register, login, getMe, changePassword, forceChangePassword };

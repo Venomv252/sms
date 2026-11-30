@@ -11,6 +11,7 @@ import {
 import LoginPage from "./components/LoginPage.jsx";
 import StudentDashboardApp from "./StudentDashboardApp.jsx";
 import ParentDashboardApp from "./parent-dashboard/ParentDashboardApp.jsx";
+import ChangePassword from "./components/ChangePassword.jsx";
 
 import {
   apiGet,
@@ -116,30 +117,39 @@ function AppContent() {
       };
     }
 
-    apiGet("/auth/me")
-      .then((currentUser) => {
-        if (!active) return;
+    // Only check auth if we don't have user data yet
+    if (!user) {
+      apiGet("/auth/me")
+        .then((currentUser) => {
+          if (!active) return;
 
-        setUser(currentUser);
-        setAuthState("authenticated");
+          setUser(currentUser);
+          setAuthState("authenticated");
 
-        const currentPath = window.location.pathname;
+          const currentPath = window.location.pathname;
 
-        if (currentPath === "/" || currentPath === "/login") {
-          const rolePath = ROLE_ROUTES[currentUser.role] || "/";
+          // Check if password change is mandatory
+          if (currentUser.mustChangePassword && currentPath !== "/change-password") {
+            navigate("/change-password", { replace: true });
+            return;
+          }
 
-          navigate(rolePath, { replace: true });
-        }
-      })
-      .catch(() => {
-        if (!active) return;
+          if (currentPath === "/" || currentPath === "/login" || currentPath === "/change-password") {
+            const rolePath = ROLE_ROUTES[currentUser.role] || "/";
 
-        clearApiSession();
-        setUser(null);
-        setAuthState("anonymous");
+            navigate(rolePath, { replace: true });
+          }
+        })
+        .catch(() => {
+          if (!active) return;
 
-        navigate("/login", { replace: true });
-      });
+          clearApiSession();
+          setUser(null);
+          setAuthState("anonymous");
+
+          navigate("/login", { replace: true });
+        });
+    }
 
     return () => {
       active = false;
@@ -149,13 +159,19 @@ function AppContent() {
         handleSessionExpired
       );
     };
-  }, [navigate]);
+  }, []); // Empty dependency array - only run once on mount
 
   const handleLoginSuccess = (authenticatedUser) => {
     const userInfo = authenticatedUser?.user || authenticatedUser;
 
     setUser(userInfo);
     setAuthState("authenticated");
+
+    // Check if password change is mandatory
+    if (userInfo.mustChangePassword) {
+      navigate("/change-password", { replace: true });
+      return;
+    }
 
     const rolePath = ROLE_ROUTES[userInfo.role] || "/";
 
@@ -219,6 +235,12 @@ function AppContent() {
         }
       >
         <Routes>
+          {/* Change Password (mandatory or optional) */}
+          <Route
+            path="/change-password"
+            element={<ChangePassword mandatory={user?.mustChangePassword} />}
+          />
+
           {/* Super Admin */}
           <Route
             path="/superadmin/*"
@@ -278,18 +300,26 @@ function AppContent() {
             path="/"
             element={
               <Navigate
-                to={ROLE_ROUTES[user?.role] || "/login"}
+                to={
+                  user?.mustChangePassword 
+                    ? "/change-password" 
+                    : ROLE_ROUTES[user?.role] || "/login"
+                }
                 replace
               />
             }
           />
 
-          {/* Unknown route */}
+          {/* Unknown route - redirect based on password status */}
           <Route
             path="*"
             element={
               <Navigate
-                to={ROLE_ROUTES[user?.role] || "/login"}
+                to={
+                  user?.mustChangePassword 
+                    ? "/change-password" 
+                    : ROLE_ROUTES[user?.role] || "/login"
+                }
                 replace
               />
             }

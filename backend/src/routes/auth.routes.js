@@ -14,5 +14,6 @@ router.post("/refresh", authController.refresh); // No rate limit - automatic to
 router.get("/me", auth, authController.getMe);
 router.post("/logout", auth, authController.logout);
 router.post("/change-password", auth, authController.changePassword);
+router.post("/force-change-password", auth, authController.forceChangePassword);
 
 export default router;

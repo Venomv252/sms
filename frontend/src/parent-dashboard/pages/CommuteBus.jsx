@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
 import { Download, MapPin, Phone, Clock, Shield } from 'lucide-react'
+import StudentSelector from '../components/StudentSelector.jsx'
+import TransportInfo from '../components/TransportInfo.jsx'
 
 const stopTimeline = [
   { stop: 'Greenwood High Senior Campus', time: '03:23 PM', status: 'Departed', color: 'var(--primary)' },
@@ -25,6 +27,11 @@ const boardingOptions = [
 
 export default function CommuteBus() {
   const [selectedBoarding, setSelectedBoarding] = useState(0)
+  const [selectedStudentIds, setSelectedStudentIds] = useState([])
+
+  const handleStudentSelection = (studentIds) => {
+    setSelectedStudentIds(studentIds)
+  }
 
   return (
     <div>
@@ -33,6 +40,18 @@ export default function CommuteBus() {
         <span>›</span>
         <span>Bus & Commute Tracker</span>
       </div>
+
+      {/* Student Selection */}
+      <StudentSelector onSelectionChange={handleStudentSelection} />
+
+      {/* Transport Information for Selected Students */}
+      <TransportInfo selectedStudentIds={selectedStudentIds} />
+
+      {/* Legacy UI Below (can be removed or kept as reference) */}
+      <div style={{ opacity: 0.5, pointerEvents: 'none', marginTop: '40px', borderTop: '2px dashed #e5e7eb', paddingTop: '40px' }}>
+        <div style={{ background: '#fef3c7', padding: '12px', borderRadius: '8px', marginBottom: '20px', textAlign: 'center', fontWeight: '600', color: '#92400e' }}>
+          ⚠️ Legacy UI (For Reference) - Use Student Selector Above
+        </div>
       <div className="flex items-start justify-between flex-wrap gap-12 mb-24">
         <div>
           <div className="flex items-center gap-10 mb-4">
@@ -284,6 +303,7 @@ export default function CommuteBus() {
           <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' }}>● Approvals require Transport Coordinator digital sign-off, and typically SLA: 45 mins</div>
         </div>
       </div>
+      </div> {/* End Legacy UI */}
     </div>
   )
 }

@@ -227,4 +227,38 @@ const changePassword = async (req, res, next) => {
   }
 };
 
-export default { register, login, getMe, refresh, logout, changePassword };
+const forceChangePassword = async (req, res, next) => {
+  try {
+    const { newPassword, confirmPassword } = req.body ?? {};
+    
+    // Check if user actually needs to change password
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { mustChangePassword: true }
+    });
+    
+    if (!user || !user.mustChangePassword) {
+      return res.status(400).json({
+        status: "error",
+        message: "Password change not required"
+      });
+    }
+    
+    await authService.forceChangePassword(req.user.id, newPassword, confirmPassword);
+    
+    // Invalidate all user sessions on password change
+    await invalidateAllUserSessions(req.user.id);
+    
+    // Clear current user's cookies
+    clearAuthCookies(res);
+    
+    res.status(200).json({ 
+      status: "success", 
+      message: "Password changed successfully. Please log in again with your new password." 
+    });
+  } catch (error) { 
+    next(error); 
+  }
+};
+
+export default { register, login, getMe, refresh, logout, changePassword, forceChangePassword };
