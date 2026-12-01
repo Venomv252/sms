@@ -1,68 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { Users, CheckCircle, Circle, AlertCircle } from 'lucide-react';
-import { apiGet } from '../../api.js';
+import { useSelectedStudents } from '../ParentDashboardApp.jsx';
 
 /**
  * Student Selector Component
  * Allows parents to select which child(ren)'s information to view
- * @param {Function} onSelectionChange - Callback when selection changes
  */
-export default function StudentSelector({ onSelectionChange }) {
-  const [children, setChildren] = useState([]);
-  const [selectedStudents, setSelectedStudents] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    loadChildren();
-  }, []);
-
-  const loadChildren = async () => {
-    setLoading(true);
-    setError('');
-
-    try {
-      const response = await apiGet('/parent/children');
-      const childrenData = response.data?.children || response.children || [];
-      
-      setChildren(childrenData);
-      
-      // Auto-select first child by default
-      if (childrenData.length > 0 && selectedStudents.length === 0) {
-        const firstChildId = childrenData[0].id;
-        setSelectedStudents([firstChildId]);
-        if (onSelectionChange) {
-          onSelectionChange([firstChildId]);
-        }
-      }
-    } catch (err) {
-      console.error('Error loading children:', err);
-      setError(err.message || 'Failed to load children');
-    } finally {
-      setLoading(false);
-    }
-  };
+export default function StudentSelector() {
+  const { children, loading, selectedStudentIds, setSelectedStudentIds } = useSelectedStudents()
+  const [error, setError] = useState('')
 
   const toggleStudent = (studentId) => {
     let newSelection;
     
-    if (selectedStudents.includes(studentId)) {
+    if (selectedStudentIds.includes(studentId)) {
       // Deselect - but ensure at least one remains selected
-      newSelection = selectedStudents.filter(id => id !== studentId);
+      newSelection = selectedStudentIds.filter(id => id !== studentId);
       if (newSelection.length === 0) {
         // Don't allow deselecting the last one
         return;
       }
     } else {
       // Select
-      newSelection = [...selectedStudents, studentId];
+      newSelection = [...selectedStudentIds, studentId];
     }
     
-    setSelectedStudents(newSelection);
-    
-    if (onSelectionChange) {
-      onSelectionChange(newSelection);
-    }
+    setSelectedStudentIds(newSelection);
   };
 
   if (loading) {
@@ -106,13 +69,13 @@ export default function StudentSelector({ onSelectionChange }) {
           </div>
         </div>
         <div style={styles.selectionBadge}>
-          {selectedStudents.length} of {children.length} selected
+          {selectedStudentIds.length} of {children.length} selected
         </div>
       </div>
 
       <div style={styles.studentGrid}>
         {children.map((child) => {
-          const isSelected = selectedStudents.includes(child.id);
+          const isSelected = selectedStudentIds.includes(child.id);
           const hasTransport = child.hasTransport;
 
           return (

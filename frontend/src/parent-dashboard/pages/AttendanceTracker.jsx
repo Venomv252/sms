@@ -1,5 +1,8 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { CheckCircle, XCircle, AlertCircle, Clock, Download, ChevronLeft, ChevronRight } from 'lucide-react'
+import StudentSelector from '../components/StudentSelector.jsx'
+import { useSelectedStudents } from '../ParentDashboardApp.jsx'
+import { apiGet } from '../../api.js'
 
 const heatmapData = [
   // Week rows for February 2025
@@ -55,6 +58,33 @@ const leavePetitions = [
 
 export default function AttendanceTracker() {
   const [month, setMonth] = useState('February 2025')
+  const { selectedStudentIds, children } = useSelectedStudents()
+  const [attendanceData, setAttendanceData] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const selectedChild = children.find(child => child.id === selectedStudentIds[0])
+
+  useEffect(() => {
+    if (selectedStudentIds.length > 0) {
+      loadAttendanceData()
+    }
+  }, [selectedStudentIds])
+
+  const loadAttendanceData = async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const studentId = selectedStudentIds[0]
+      const data = await apiGet(`/parent/student/${studentId}/attendance`).catch(() => null)
+      setAttendanceData(data)
+    } catch (err) {
+      console.error('Error loading attendance:', err)
+      setError(err.message || 'Failed to load attendance data')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const getHeatColor = (type) => {
     const map = { present: 'heatmap-present', medical: 'heatmap-medical', holiday: 'heatmap-holiday', today: 'heatmap-today', absent: 'heatmap-absent' }
@@ -63,6 +93,16 @@ export default function AttendanceTracker() {
 
   return (
     <div>
+      <StudentSelector />
+      
+      {selectedStudentIds.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
+          <Clock size={48} style={{ marginBottom: '16px', opacity: 0.5 }} />
+          <div style={{ fontSize: '18px', marginBottom: '8px' }}>Select a Child</div>
+          <div>Please select a child above to view attendance records.</div>
+        </div>
+      ) : (
+        <>
       <div className="breadcrumb mb-8">
         <a href="#">Academics & Progress</a>
         <span>›</span>
@@ -73,7 +113,7 @@ export default function AttendanceTracker() {
           <h1 className="page-title">Student Attendance & Leave Management</h1>
           <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', marginTop: 6 }}>
             <span className="tag tag-green" style={{ marginRight: 8 }}>Academic Year 2024–25 | Term II</span>
-            Attendance audit, biometric check-in, leave applications, and medical certificates for <strong>Aarav Sharma</strong> (Grade 10-B, Roll #21 • Emerald Falcons)
+            Attendance audit, biometric check-in, leave applications for <strong>{selectedChild?.name || 'Student'}</strong> ({selectedChild?.grade && selectedChild?.section ? `Grade ${selectedChild.grade}-${selectedChild.section}` : 'Class'}, Roll #{selectedChild?.rollNumber || 'N/A'})
           </div>
         </div>
         <div className="flex gap-10">
@@ -314,6 +354,8 @@ export default function AttendanceTracker() {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   )
 }

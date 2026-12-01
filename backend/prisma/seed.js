@@ -78,13 +78,6 @@ async function main() {
       firstName: "Demo",
       lastName: "Accountant",
     },
-    {
-      email: "driver@example.com",
-      username: "driver",
-      role: "DRIVER",
-      firstName: "Demo",
-      lastName: "Driver",
-    },
   ]) {
     await prisma.user.upsert({
       where: { email: account.email },
@@ -98,6 +91,89 @@ async function main() {
       },
       create: { ...account, password, schoolId: demoSchool.id },
     });
+  }
+
+  // Create 5 driver accounts
+  const drivers = [
+    {
+      email: "driver1@example.com",
+      username: "driver1",
+      firstName: "Rajesh",
+      lastName: "Kumar",
+      licenseNumber: "DL-2020-0001",
+      phoneNumber: "9876543210",
+    },
+    {
+      email: "driver2@example.com",
+      username: "driver2",
+      firstName: "Amit",
+      lastName: "Singh",
+      licenseNumber: "DL-2020-0002",
+      phoneNumber: "9876543211",
+    },
+    {
+      email: "driver3@example.com",
+      username: "driver3",
+      firstName: "Suresh",
+      lastName: "Patel",
+      licenseNumber: "DL-2020-0003",
+      phoneNumber: "9876543212",
+    },
+    {
+      email: "driver4@example.com",
+      username: "driver4",
+      firstName: "Vijay",
+      lastName: "Sharma",
+      licenseNumber: "DL-2020-0004",
+      phoneNumber: "9876543213",
+    },
+    {
+      email: "driver5@example.com",
+      username: "driver5",
+      firstName: "Prakash",
+      lastName: "Reddy",
+      licenseNumber: "DL-2020-0005",
+      phoneNumber: "9876543214",
+    },
+  ];
+
+  for (const driverData of drivers) {
+    const driverUser = await prisma.user.upsert({
+      where: { email: driverData.email },
+      update: {
+        username: driverData.username,
+        password,
+        role: "DRIVER",
+        firstName: driverData.firstName,
+        lastName: driverData.lastName,
+        schoolId: demoSchool.id,
+      },
+      create: {
+        email: driverData.email,
+        username: driverData.username,
+        password,
+        role: "DRIVER",
+        firstName: driverData.firstName,
+        lastName: driverData.lastName,
+        schoolId: demoSchool.id,
+      },
+    });
+
+    // Create driver profile if it doesn't exist
+    const existingDriver = await prisma.driver.findUnique({
+      where: { userId: driverUser.id },
+    });
+
+    if (!existingDriver) {
+      await prisma.driver.create({
+        data: {
+          userId: driverUser.id,
+          licenseNumber: driverData.licenseNumber,
+          phoneNumber: driverData.phoneNumber,
+          address: "Demo Address, Bangalore",
+        },
+      });
+    }
   }
 
   // 2. Create demo teacher
@@ -404,6 +480,11 @@ async function main() {
   console.log("Teacher: teacher@example.com");
   console.log("Student: student@example.com");
   console.log("Parent: parent@example.com");
+  console.log("Driver 1: driver1@example.com");
+  console.log("Driver 2: driver2@example.com");
+  console.log("Driver 3: driver3@example.com");
+  console.log("Driver 4: driver4@example.com");
+  console.log("Driver 5: driver5@example.com");
   console.log("Admin ID:", admin.id);
 }
 

@@ -26,8 +26,8 @@ export default function StudentFeeManagement({ setError, setMessage }) {
   const loadStudents = async () => {
     setLoading(true);
     try {
-      const data = await apiGet("/accountant/students");
-      setStudents(data || []);
+      const response = await apiGet("/accountant/students");
+      setStudents(response.data || []);
     } catch (err) {
       setError(err.message || "Failed to load students");
     } finally {
@@ -38,9 +38,9 @@ export default function StudentFeeManagement({ setError, setMessage }) {
   const loadStudentFees = async (studentId) => {
     setLoading(true);
     try {
-      const data = await apiGet(`/accountant/students/${studentId}/fees`);
-      setSelectedStudent(data.student);
-      setStudentFees(data.fees || []);
+      const response = await apiGet(`/accountant/students/${studentId}/fees`);
+      setSelectedStudent(response.data.student);
+      setStudentFees(response.data.fees || []);
     } catch (err) {
       setError(err.message || "Failed to load student fees");
     } finally {
@@ -850,8 +850,8 @@ function InvoiceModal({ fee, student, onClose, setError }) {
 
   const loadInvoiceData = async () => {
     try {
-      const data = await apiGet(`/accountant/fees/${fee.id}/invoice`);
-      setInvoiceData(data);
+      const response = await apiGet(`/accountant/fees/${fee.id}/invoice`);
+      setInvoiceData(response.data);
     } catch (err) {
       setError(err.message || "Failed to load invoice data");
     } finally {

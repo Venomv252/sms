@@ -224,25 +224,118 @@
 }
 
 /* Stat Tables */
+.accountant-role-shell .platform-stat-table {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid #e9edf0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
 .accountant-role-shell .platform-stat-row {
-  border-color: #e9edf0 !important;
+  display: grid !important;
+  grid-template-columns: 2fr 1fr 1.2fr 1.2fr 1.2fr 1fr !important;
+  gap: 12px !important;
+  align-items: center !important;
+  padding: 14px 16px !important;
+  border-bottom: 1px solid #e9edf0 !important;
+  font-size: 13px !important;
+  transition: all 0.2s ease !important;
+}
+
+.accountant-role-shell .platform-stat-row:last-child {
+  border-bottom: none !important;
 }
 
 .accountant-role-shell .platform-stat-row.heading {
   background: #f6f8fa !important;
   color: #6b7280 !important;
+  font-weight: 600 !important;
+  font-size: 12px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.5px !important;
+}
+
+.accountant-role-shell .platform-stat-row:not(.heading):hover {
+  background: #f9fafb !important;
+  transform: translateX(2px) !important;
 }
 
 .accountant-role-shell .platform-stat-row strong {
   color: #111827 !important;
+  font-weight: 600 !important;
 }
 
 .accountant-role-shell .platform-stat-row small {
   color: #6b7280 !important;
+  font-size: 11px !important;
+  display: block !important;
+  margin-top: 2px !important;
 }
 
 .accountant-role-shell .platform-stat-row b {
   color: #111827 !important;
+}
+
+.accountant-role-shell .platform-stat-row > span {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* Responsive table adjustments */
+@media (max-width: 1200px) {
+  .accountant-role-shell .platform-stat-row {
+    grid-template-columns: 1.5fr 0.8fr 1fr 1fr 1fr 0.8fr !important;
+    gap: 10px !important;
+    font-size: 12px !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .accountant-role-shell .platform-stat-row {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .accountant-role-shell .platform-stat-row > span:before {
+    content: attr(data-label);
+    font-weight: 600;
+    display: inline-block;
+    min-width: 100px;
+    color: #6b7280;
+  }
+}
+
+/* Utility text color classes for accountant tables */
+.accountant-role-shell .text-success {
+  color: #10b981 !important;
+  font-weight: 600 !important;
+}
+
+.accountant-role-shell .text-danger {
+  color: #ef4444 !important;
+  font-weight: 600 !important;
+}
+
+.accountant-role-shell .text-warning {
+  color: #f59e0b !important;
+  font-weight: 600 !important;
+}
+
+/* Fee Defaulters Table (6 columns) */
+.accountant-role-shell .superadmin-panel .platform-stat-table .platform-stat-row:has(> span:nth-child(6)) {
+  grid-template-columns: 2fr 1fr 1.2fr 1fr 1.2fr auto !important;
+}
+
+/* Fee Collection / Overview Recent Transactions (4 columns) */
+.accountant-role-shell .platform-stat-table .platform-stat-row:has(> span:nth-child(4)):not(:has(> span:nth-child(5))) {
+  grid-template-columns: 2fr 1.5fr 1.2fr 1fr !important;
+}
+
+/* Top Defaulters (3 columns) */
+.accountant-role-shell .platform-stat-table .platform-stat-row:has(> span:nth-child(3)):not(:has(> span:nth-child(4))) {
+  grid-template-columns: 2fr 1.5fr 1.2fr !important;
 }
 
 .accountant-role-shell .platform-compact-row {

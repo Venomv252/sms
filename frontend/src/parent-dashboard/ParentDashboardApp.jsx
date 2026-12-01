@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { createContext, useState, useContext, useEffect } from 'react'
 import './index.css'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import Layout from './components/Layout.jsx'
@@ -21,34 +21,83 @@ import FeePayment from './pages/FeePayment.jsx'
 import CommuteBus from './pages/CommuteBus.jsx'
 import FamilyProfile from './pages/FamilyProfile.jsx'
 import TimetableCalendar from './pages/TimetableCalendar.jsx'
+import { apiGet } from '../api.js'
+
+// Create context for selected students
+const SelectedStudentsContext = createContext({
+  selectedStudentIds: [],
+  setSelectedStudentIds: () => {},
+  children: [],
+  loading: true,
+  refreshChildren: () => {}
+})
+
+export const useSelectedStudents = () => useContext(SelectedStudentsContext)
 
 export default function App() {
+  const [selectedStudentIds, setSelectedStudentIds] = useState([])
+  const [children, setChildren] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  const loadChildren = async () => {
+    setLoading(true)
+    try {
+      const response = await apiGet('/parent/children')
+      const childrenData = response.data?.children || response.children || []
+      
+      setChildren(childrenData)
+      
+      // Auto-select first child by default if none selected
+      if (childrenData.length > 0 && selectedStudentIds.length === 0) {
+        setSelectedStudentIds([childrenData[0].id])
+      }
+    } catch (err) {
+      console.error('Error loading children:', err)
+      setChildren([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    loadChildren()
+  }, [])
+
+  const contextValue = {
+    selectedStudentIds,
+    setSelectedStudentIds,
+    children,
+    loading,
+    refreshChildren: loadChildren
+  }
+
   return (
-    <div className="parent-dashboard-root">
-      <Routes>
-        <Route path="/" element={<Layout />}>
-          <Route index element={<Navigate to="dashboard" replace />} />
-          <Route path="dashboard" element={<Dashboard />} />
-          <Route path="child-daily-pulse" element={<ChildDailyPulse />} />
-          <Route path="school-timings" element={<SchoolTimings />} />
-          <Route path="attendance" element={<AttendanceTracker />} />
-          <Route path="performance" element={<Performance />} />
-          <Route path="homework" element={<HomeworkAssignments />} />
-          <Route path="syllabus" element={<SyllabusProgress />} />
-          <Route path="timetable" element={<TimetableCalendar />} />
-          <Route path="exam-datesheet" element={<ExamDatesheet />} />
-          <Route path="results" element={<ResultsReportCards />} />
-          <Route path="ptm-scheduler" element={<PTMScheduler />} />
-          <Route path="teacher-remarks" element={<TeacherRemarks />} />
-          <Route path="query-helpdesk" element={<QueryHelpdesk />} />
-          <Route path="parent-management" element={<ParentMgmtComms />} />
-          <Route path="notice-board" element={<NoticeBoardCirculars />} />
-          <Route path="class-announcements" element={<ClassAnnouncements />} />
-          <Route path="fee-payment" element={<FeePayment />} />
-          <Route path="commute-bus" element={<CommuteBus />} />
-          <Route path="family-profile" element={<FamilyProfile />} />
-        </Route>
-      </Routes>
-    </div>
+    <SelectedStudentsContext.Provider value={contextValue}>
+      <div className="parent-dashboard-root">
+        <Routes>
+          <Route path="/" element={<Layout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="child-daily-pulse" element={<ChildDailyPulse />} />
+            <Route path="school-timings" element={<SchoolTimings />} />
+            <Route path="attendance" element={<AttendanceTracker />} />
+            <Route path="performance" element={<Performance />} />
+            <Route path="homework" element={<HomeworkAssignments />} />
+            <Route path="syllabus" element={<SyllabusProgress />} />
+            <Route path="timetable" element={<TimetableCalendar />} />
+            <Route path="exam-datesheet" element={<ExamDatesheet />} />
+            <Route path="results" element={<ResultsReportCards />} />
+            <Route path="ptm-scheduler" element={<PTMScheduler />} />
+            <Route path="teacher-remarks" element={<TeacherRemarks />} />
+            <Route path="query-helpdesk" element={<QueryHelpdesk />} />
+            <Route path="parent-management" element={<ParentMgmtComms />} />
+            <Route path="notice-board" element={<NoticeBoardCirculars />} />
+            <Route path="class-announcements" element={<ClassAnnouncements />} />
+            <Route path="fee-payment" element={<FeePayment />} />
+            <Route path="commute-bus" element={<CommuteBus />} />
+            <Route path="family-profile" element={<FamilyProfile />} />
+          </Route>
+        </Routes>
+      </div>
+    </SelectedStudentsContext.Provider>
   )
 }

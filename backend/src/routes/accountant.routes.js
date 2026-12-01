@@ -9,6 +9,75 @@ router.use(auth);
 router.use(allowRoles("ACCOUNTANT"));
 
 /**
+ * GET /api/accountant/invoices
+ * Get all invoices (fee payments)
+ */
+router.get("/invoices", async (req, res, next) => {
+  try {
+    const schoolId = req.user.schoolId;
+    const { type = "all" } = req.query;
+
+    const where = {
+      student: { user: { schoolId } }
+    };
+
+    // Filter by type
+    if (type === "paid") {
+      where.status = "PAID";
+    } else if (type === "pending") {
+      where.status = { in: ["PENDING", "PARTIAL"] };
+    } else if (type === "overdue") {
+      where.status = "OVERDUE";
+    }
+
+    const invoices = await prisma.feePayment.findMany({
+      where,
+      include: {
+        student: {
+          include: {
+            user: {
+              select: {
+                firstName: true,
+                lastName: true
+              }
+            }
+          }
+        }
+      },
+      orderBy: {
+        createdAt: "desc"
+      },
+      take: 100 // Limit to last 100
+    });
+
+    const formattedInvoices = invoices.map(invoice => ({
+      id: invoice.id,
+      invoiceNumber: `INV-${invoice.id.slice(0, 8).toUpperCase()}`,
+      studentName: `${invoice.student.user.firstName} ${invoice.student.user.lastName}`,
+      studentId: invoice.studentId,
+      rollNumber: invoice.student.rollNumber,
+      class: `${invoice.student.grade}-${invoice.student.section}`,
+      amount: Number(invoice.amount),
+      status: invoice.status,
+      term: invoice.term,
+      academicYear: invoice.academicYear,
+      dueDate: invoice.dueDate,
+      paymentDate: invoice.paymentDate,
+      paymentMethod: invoice.paymentMethod,
+      transactionId: invoice.transactionId,
+      createdAt: invoice.createdAt
+    }));
+
+    return res.json({
+      status: "success",
+      data: formattedInvoices
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
  * GET /api/accountant/overview
  * Get financial overview statistics
  */
@@ -256,12 +325,9 @@ router.get("/defaulters", async (req, res, next) => {
         parentLinks: {
           include: {
             parent: {
-              include: {
-                user: {
-                  select: {
-                    email: true
-                  }
-                }
+              select: {
+                id: true,
+                email: true
               }
             }
           }
@@ -287,7 +353,8 @@ router.get("/defaulters", async (req, res, next) => {
           class: `${student.grade}-${student.section}`,
           pendingAmount: totalPending,
           daysOverdue,
-          parentPhone: student.parentLinks[0]?.parent?.phoneNumber || null
+          parentEmail: student.parentLinks[0]?.parent?.email || null,
+          parentPhone: student.parentPhone || null
         };
       }).sort((a, b) => b.pendingAmount - a.pendingAmount)
     });
@@ -834,7 +901,6 @@ router.get("/employees", async (req, res, next) => {
             firstName: true,
             lastName: true,
             email: true,
-            phoneNumber: true,
             createdAt: true
           }
         }
@@ -845,14 +911,13 @@ router.get("/employees", async (req, res, next) => {
     const staff = await prisma.user.findMany({
       where: {
         schoolId,
-        role: { in: ["STAFF", "DRIVER", "ACCOUNTANT", "MANAGEMENT"] }
+        role: { in: ["DRIVER", "ACCOUNTANT", "MANAGEMENT"] }
       },
       select: {
         id: true,
         firstName: true,
         lastName: true,
         email: true,
-        phoneNumber: true,
         role: true,
         createdAt: true
       }
@@ -864,28 +929,28 @@ router.get("/employees", async (req, res, next) => {
         id: teacher.user.id,
         name: `${teacher.user.firstName} ${teacher.user.lastName}`,
         email: teacher.user.email,
-        phoneNumber: teacher.user.phoneNumber,
         role: "TEACHER",
         employeeType: "Teaching Staff",
+        employeeId: teacher.employeeId,
         department: teacher.department || "Academic",
-        joiningDate: teacher.joiningDate || teacher.user.createdAt,
-        salary: teacher.salary ? Number(teacher.salary) : null,
+        designation: teacher.designation || "Teacher",
+        joiningDate: teacher.createdAt,
         status: "ACTIVE"
       })),
       ...staff.map(user => ({
         id: user.id,
         name: `${user.firstName} ${user.lastName}`,
         email: user.email,
-        phoneNumber: user.phoneNumber,
         role: user.role,
         employeeType: user.role === "DRIVER" ? "Support Staff" : 
                      user.role === "ACCOUNTANT" ? "Administrative" :
                      user.role === "MANAGEMENT" ? "Management" : "Staff",
+        employeeId: null,
         department: user.role === "DRIVER" ? "Transport" :
                    user.role === "ACCOUNTANT" ? "Accounts" :
                    user.role === "MANAGEMENT" ? "Administration" : "General",
+        designation: user.role,
         joiningDate: user.createdAt,
-        salary: null,
         status: "ACTIVE"
       }))
     ];
@@ -907,7 +972,7 @@ router.get("/salary-records", async (req, res, next) => {
   try {
     const schoolId = req.user.schoolId;
 
-    // Get teachers with salary info
+    // Get teachers
     const teachers = await prisma.teacher.findMany({
       where: {
         user: { schoolId }
@@ -925,11 +990,11 @@ router.get("/salary-records", async (req, res, next) => {
 
     const records = teachers.map(teacher => ({
       id: teacher.id,
-      employeeId: teacher.user.id,
+      employeeId: teacher.employeeId,
       employeeName: `${teacher.user.firstName} ${teacher.user.lastName}`,
       role: "TEACHER",
       department: teacher.department || "Academic",
-      monthlySalary: teacher.salary ? Number(teacher.salary) : 0,
+      designation: teacher.designation || "Teacher",
       status: "ACTIVE"
     }));
 
@@ -1286,7 +1351,6 @@ router.get("/staff/:id", async (req, res, next) => {
             firstName: true,
             lastName: true,
             email: true,
-            phoneNumber: true,
             username: true,
             role: true,
             createdAt: true
@@ -1301,20 +1365,22 @@ router.get("/staff/:id", async (req, res, next) => {
         id: staffMember.user.id,
         user: staffMember.user,
         role: "TEACHER",
+        employeeId: staffMember.employeeId,
         department: staffMember.department,
-        salary: staffMember.salary ? Number(staffMember.salary) : null,
-        joiningDate: staffMember.joiningDate || staffMember.user.createdAt,
-        phoneNumber: staffMember.user.phoneNumber,
+        designation: staffMember.designation,
+        phoneNumber: staffMember.phoneNumber,
+        address: staffMember.address,
+        joiningDate: staffMember.createdAt,
         status: "ACTIVE"
       });
     }
 
-    // Otherwise find as general user (staff, driver, etc.)
+    // Otherwise find as general user (driver, accountant, management)
     const user = await prisma.user.findFirst({
       where: {
         id,
         schoolId,
-        role: { in: ["STAFF", "DRIVER", "ACCOUNTANT", "MANAGEMENT"] }
+        role: { in: ["DRIVER", "ACCOUNTANT", "MANAGEMENT"] }
       }
     });
 
@@ -1322,6 +1388,14 @@ router.get("/staff/:id", async (req, res, next) => {
       return res.status(404).json({
         status: "error",
         message: "Staff member not found"
+      });
+    }
+
+    // Check if driver and get additional details
+    let driverDetails = null;
+    if (user.role === "DRIVER") {
+      driverDetails = await prisma.driver.findUnique({
+        where: { userId: user.id }
       });
     }
 
@@ -1333,18 +1407,19 @@ router.get("/staff/:id", async (req, res, next) => {
         firstName: user.firstName,
         lastName: user.lastName,
         email: user.email,
-        phoneNumber: user.phoneNumber,
         username: user.username,
         role: user.role,
         createdAt: user.createdAt
       },
       role: user.role,
+      employeeId: driverDetails?.employeeId || null,
       department: user.role === "DRIVER" ? "Transport" :
                  user.role === "ACCOUNTANT" ? "Accounts" :
                  user.role === "MANAGEMENT" ? "Administration" : "General",
-      salary: null,
+      designation: user.role,
+      phoneNumber: driverDetails?.phoneNumber || null,
+      address: driverDetails?.address || null,
       joiningDate: user.createdAt,
-      phoneNumber: user.phoneNumber,
       status: "ACTIVE"
     });
   } catch (error) {
@@ -1366,7 +1441,7 @@ router.patch("/staff/:id", async (req, res, next) => {
       email,
       phoneNumber,
       department,
-      salary
+      address
     } = req.body;
 
     // Check if teacher
@@ -1381,14 +1456,13 @@ router.patch("/staff/:id", async (req, res, next) => {
       // Update teacher
       const result = await prisma.$transaction(async (tx) => {
         // Update user
-        if (firstName || lastName || email || phoneNumber) {
+        if (firstName || lastName || email) {
           await tx.user.update({
             where: { id },
             data: {
               ...(firstName && { firstName }),
               ...(lastName && { lastName }),
-              ...(email && { email }),
-              ...(phoneNumber !== undefined && { phoneNumber })
+              ...(email && { email })
             }
           });
         }
@@ -1398,11 +1472,54 @@ router.patch("/staff/:id", async (req, res, next) => {
           where: { id: teacher.id },
           data: {
             ...(department !== undefined && { department }),
-            ...(salary !== undefined && { salary: parseFloat(salary) || null })
+            ...(phoneNumber !== undefined && { phoneNumber }),
+            ...(address !== undefined && { address })
           }
         });
 
         return updatedTeacher;
+      });
+
+      return res.json({
+        status: "success",
+        message: "Staff profile updated successfully",
+        data: result
+      });
+    }
+
+    // Check if driver
+    const driver = await prisma.driver.findFirst({
+      where: {
+        userId: id,
+        user: { schoolId }
+      }
+    });
+
+    if (driver) {
+      // Update driver
+      const result = await prisma.$transaction(async (tx) => {
+        // Update user
+        if (firstName || lastName || email) {
+          await tx.user.update({
+            where: { id },
+            data: {
+              ...(firstName && { firstName }),
+              ...(lastName && { lastName }),
+              ...(email && { email })
+            }
+          });
+        }
+
+        // Update driver
+        const updatedDriver = await tx.driver.update({
+          where: { id: driver.id },
+          data: {
+            ...(phoneNumber !== undefined && { phoneNumber }),
+            ...(address !== undefined && { address })
+          }
+        });
+
+        return updatedDriver;
       });
 
       return res.json({
@@ -1417,7 +1534,7 @@ router.patch("/staff/:id", async (req, res, next) => {
       where: {
         id,
         schoolId,
-        role: { in: ["STAFF", "DRIVER", "ACCOUNTANT", "MANAGEMENT"] }
+        role: { in: ["ACCOUNTANT", "MANAGEMENT"] }
       }
     });
 
@@ -1433,8 +1550,7 @@ router.patch("/staff/:id", async (req, res, next) => {
       data: {
         ...(firstName && { firstName }),
         ...(lastName && { lastName }),
-        ...(email && { email }),
-        ...(phoneNumber !== undefined && { phoneNumber })
+        ...(email && { email })
       }
     });
 

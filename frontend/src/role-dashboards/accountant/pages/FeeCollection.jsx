@@ -13,8 +13,10 @@ export default function FeeCollection({ setError, setMessage }) {
     setError("");
     
     try {
-      const data = await apiGet(`/accountant/students?status=${filter}`);
-      setStudents(data || []);
+      const response = await apiGet(`/accountant/students?status=${filter}`);
+      console.log("API Response:", response);
+      console.log("Response.data:", response.data);
+      setStudents(response.data || []);
     } catch (err) {
       setError(err.message || "Unable to load students");
     } finally {

@@ -9,33 +9,33 @@ import {
 
 const navItems = [
   { section: 'OVERVIEW' },
-  { label: 'Dashboard',                    path: '/dashboard',           icon: LayoutDashboard },
-  { label: 'Child Daily Pulse',            path: '/child-daily-pulse',   icon: Activity },
-  { label: 'School Timings & Uniform',     path: '/school-timings',      icon: Clock },
+  { label: 'Dashboard',                    path: '/parent/dashboard',           icon: LayoutDashboard },
+  { label: 'Child Daily Pulse',            path: '/parent/dashboard/child-daily-pulse',   icon: Activity },
+  { label: 'School Timings & Uniform',     path: '/parent/dashboard/school-timings',      icon: Clock },
 
   { section: 'ACADEMICS & PROGRESS' },
-  { label: 'Attendance Tracker',           path: '/attendance',          icon: CheckSquare },
-  { label: 'Performance (Subject-wise)',   path: '/performance',         icon: BarChart2 },
-  { label: 'Homework & Assignments',       path: '/homework',            icon: BookOpen },
-  { label: 'Syllabus & Course Progress',   path: '/syllabus',            icon: BookMarked },
-  { label: 'Timetable & Academic Calendar',path: '/timetable',           icon: Calendar },
+  { label: 'Attendance Tracker',           path: '/parent/dashboard/attendance',          icon: CheckSquare },
+  { label: 'Performance (Subject-wise)',   path: '/parent/dashboard/performance',         icon: BarChart2 },
+  { label: 'Homework & Assignments',       path: '/parent/dashboard/homework',            icon: BookOpen },
+  { label: 'Syllabus & Course Progress',   path: '/parent/dashboard/syllabus',            icon: BookMarked },
+  { label: 'Timetable & Academic Calendar',path: '/parent/dashboard/timetable',           icon: Calendar },
 
   { section: 'EXAMS & RESULTS' },
-  { label: 'Exam Datesheet & Hall Tickets',path: '/exam-datesheet',      icon: ClipboardList },
-  { label: 'Results & Report Cards',       path: '/results',             icon: Award },
-  { label: 'PTM Scheduler',               path: '/ptm-scheduler',       icon: AlarmClock },
+  { label: 'Exam Datesheet & Hall Tickets',path: '/parent/dashboard/exam-datesheet',      icon: ClipboardList },
+  { label: 'Results & Report Cards',       path: '/parent/dashboard/results',             icon: Award },
+  { label: 'PTM Scheduler',               path: '/parent/dashboard/ptm-scheduler',       icon: AlarmClock },
 
   { section: 'COMMUNICATION & FEEDBACK' },
-  { label: 'Teacher Remarks & Discipline', path: '/teacher-remarks',     icon: Star },
-  { label: 'Query & Helpdesk',            path: '/query-helpdesk',      icon: HelpCircle },
-  { label: 'Parent-Management Comms',     path: '/parent-management',   icon: MessageSquare },
-  { label: 'Notice Board & Circulars',    path: '/notice-board',        icon: Bell },
-  { label: 'Class Announcements',         path: '/class-announcements', icon: Megaphone },
+  { label: 'Teacher Remarks & Discipline', path: '/parent/dashboard/teacher-remarks',     icon: Star },
+  { label: 'Query & Helpdesk',            path: '/parent/dashboard/query-helpdesk',      icon: HelpCircle },
+  { label: 'Parent-Management Comms',     path: '/parent/dashboard/parent-management',   icon: MessageSquare },
+  { label: 'Notice Board & Circulars',    path: '/parent/dashboard/notice-board',        icon: Bell },
+  { label: 'Class Announcements',         path: '/parent/dashboard/class-announcements', icon: Megaphone },
 
   { section: 'OPERATIONS & FEES' },
-  { label: 'Fee Payment & Invoices',      path: '/fee-payment',         icon: DollarSign },
-  { label: 'Child Commute & Bus Tracker', path: '/commute-bus',         icon: Bus },
-  { label: 'Family Profile & Records',    path: '/family-profile',      icon: Users },
+  { label: 'Fee Payment & Invoices',      path: '/parent/dashboard/fee-payment',         icon: DollarSign },
+  { label: 'Child Commute & Bus Tracker', path: '/parent/dashboard/commute-bus',         icon: Bus },
+  { label: 'Family Profile & Records',    path: '/parent/dashboard/family-profile',      icon: Users },
 ]
 
 export default function Layout() {

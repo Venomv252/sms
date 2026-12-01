@@ -1569,3 +1569,20 @@
   .login-page .product-notice { padding: 10px 14px; }
   .login-page .page-footer { padding: 14px; }
 }
+
+/* Fix for potential CSS conflicts from other dashboards */
+.login-page {
+  margin-left: 0 !important;
+  width: 100% !important;
+}
+
+.login-page *,
+.login-page *::before,
+.login-page *::after {
+  box-sizing: border-box;
+}
+
+.login-page.page-wrapper {
+  margin-left: 0 !important;
+  width: 100% !important;
+}

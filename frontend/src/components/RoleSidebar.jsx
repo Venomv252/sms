@@ -39,7 +39,8 @@ export default function RoleSidebar({
 
   const handleSignOut = () => {
     clearApiSession();
-    navigate("/login");
+    // Trigger session expired event to force app-wide logout
+    window.dispatchEvent(new Event('sms:session-expired'));
   };
 
   return (

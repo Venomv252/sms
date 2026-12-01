@@ -93,6 +93,12 @@ export function TrackingProvider({ children }) {
    * Connect to WebSocket server
    */
   const connectWebSocket = useCallback(() => {
+    // Don't connect if not active
+    if (!isActive) {
+      console.log('Tracking not active, skipping WebSocket connection');
+      return;
+    }
+
     // Get authentication token
     const token = sessionStorage.getItem('sms_access_token');
     const userStr = sessionStorage.getItem('sms_authenticated_user');
@@ -115,11 +121,15 @@ export function TrackingProvider({ children }) {
       }
 
       // Determine WebSocket URL based on API base URL
-      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-      const wsBase = apiBase
+      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+      
+      // Extract the base URL and remove /api suffix
+      let baseUrl = apiBase.replace(/\/api\/?$/, '');
+      
+      // Convert to WebSocket protocol
+      const wsBase = baseUrl
         .replace(/^https:\/\//, 'wss://')
-        .replace(/^http:\/\//, 'ws://')
-        .replace(/\/api$/, ''); // Remove /api if present
+        .replace(/^http:\/\//, 'ws://');
 
       const wsUrl = `${wsBase}/ws/${userId}?token=${encodeURIComponent(token)}`;
       
@@ -194,6 +204,7 @@ export function TrackingProvider({ children }) {
 
       ws.onerror = (error) => {
         console.error('WebSocket error:', error);
+        // Don't show error to user, just log it
       };
 
       ws.onclose = (event) => {
@@ -201,21 +212,23 @@ export function TrackingProvider({ children }) {
         setConnected(false);
         wsRef.current = null;
         
-        // Auto-reconnect after 5 seconds
-        if (reconnectTimerRef.current) {
-          clearTimeout(reconnectTimerRef.current);
+        // Only auto-reconnect if tracking is still active
+        if (isActive) {
+          if (reconnectTimerRef.current) {
+            clearTimeout(reconnectTimerRef.current);
+          }
+          
+          reconnectTimerRef.current = setTimeout(() => {
+            console.log('Attempting to reconnect...');
+            connectWebSocket();
+          }, 5000);
         }
-        
-        reconnectTimerRef.current = setTimeout(() => {
-          console.log('Attempting to reconnect...');
-          connectWebSocket();
-        }, 5000);
       };
 
     } catch (error) {
       console.error('Error creating WebSocket connection:', error);
     }
-  }, [addNotification]);
+  }, [addNotification, isActive]);
 
   /**
    * Disconnect WebSocket

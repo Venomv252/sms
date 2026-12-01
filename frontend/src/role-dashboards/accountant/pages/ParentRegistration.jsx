@@ -28,8 +28,8 @@ export default function ParentRegistration({ setError, setMessage }) {
   const loadStudents = async () => {
     setLoadingStudents(true);
     try {
-      const data = await apiGet("/accountant/students");
-      setStudents(data || []);
+      const response = await apiGet("/accountant/students");
+      setStudents(response.data || []);
     } catch (err) {
       console.error("Failed to load students:", err);
     } finally {

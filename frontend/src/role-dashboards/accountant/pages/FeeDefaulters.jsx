@@ -11,8 +11,8 @@ export default function FeeDefaulters({ setError, setMessage }) {
     setError("");
     
     try {
-      const data = await apiGet("/accountant/defaulters");
-      setDefaulters(data || []);
+      const response = await apiGet("/accountant/defaulters");
+      setDefaulters(response.data || []);
     } catch (err) {
       setError(err.message || "Unable to load defaulters");
     } finally {
