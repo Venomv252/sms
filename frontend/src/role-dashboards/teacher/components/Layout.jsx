@@ -11,23 +11,23 @@ import '../../../role-dashboards/admin.css'
 import './teacher-theme.css'
 
 const NAV = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'OVERVIEW', path: '/teacher' },
-  { id: 'profile', label: 'Profile', icon: User, group: 'OVERVIEW', path: '/teacher/profile' },
-  { id: 'schedule', label: 'Schedule', icon: Calendar, group: 'TEACHING', path: '/teacher/schedule' },
-  { id: 'attendance', label: 'Attendance', icon: ClipboardCheck, group: 'TEACHING', path: '/teacher/attendance' },
-  { id: 'homework', label: 'Homework', icon: BookOpen, group: 'ACADEMICS', path: '/teacher/homework' },
-  { id: 'syllabus', label: 'Syllabus Progress', icon: FileCheck, group: 'ACADEMICS', path: '/teacher/syllabus' },
-  { id: 'study-material', label: 'Study Material', icon: Upload, group: 'ACADEMICS', path: '/teacher/study-material' },
-  { id: 'results', label: 'Results', icon: FileText, group: 'PERFORMANCE', path: '/teacher/results' },
-  { id: 'performance', label: 'Performance', icon: TrendingUp, group: 'PERFORMANCE', path: '/teacher/performance' },
-  { id: 'remarks', label: 'Remarks', icon: MessageSquare, group: 'STUDENT MANAGEMENT', path: '/teacher/remarks' },
-  { id: 'discipline', label: 'Discipline', icon: AlertCircle, group: 'STUDENT MANAGEMENT', path: '/teacher/discipline' },
-  { id: 'sports', label: 'Sports', icon: Trophy, group: 'EXTRACURRICULAR', path: '/teacher/sports' },
-  { id: 'announcements', label: 'Announcements', icon: Megaphone, group: 'COMMUNICATION', path: '/teacher/announcements' },
-  { id: 'parent-complaints', label: 'Parent Complaints', icon: Mail, group: 'COMMUNICATION', path: '/teacher/parent-complaints' },
-  { id: 'management-comms', label: 'Management Comms', icon: Award, group: 'COMMUNICATION', path: '/teacher/management-comms' },
-  { id: 'circulars', label: 'Circulars', icon: FileCheck, group: 'COMMUNICATION', path: '/teacher/circulars' },
-  { id: 'transit', label: 'Transit', icon: Bus, group: 'SERVICES', path: '/teacher/transit' },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'OVERVIEW', path: '/teacher/dashboard' },
+  { id: 'profile', label: 'Profile', icon: User, group: 'OVERVIEW', path: '/teacher/dashboard/profile' },
+  { id: 'schedule', label: 'Schedule', icon: Calendar, group: 'TEACHING', path: '/teacher/dashboard/schedule' },
+  { id: 'attendance', label: 'Attendance', icon: ClipboardCheck, group: 'TEACHING', path: '/teacher/dashboard/attendance' },
+  { id: 'homework', label: 'Homework', icon: BookOpen, group: 'ACADEMICS', path: '/teacher/dashboard/homework' },
+  { id: 'syllabus', label: 'Syllabus Progress', icon: FileCheck, group: 'ACADEMICS', path: '/teacher/dashboard/syllabus' },
+  { id: 'study-material', label: 'Study Material', icon: Upload, group: 'ACADEMICS', path: '/teacher/dashboard/study-material' },
+  { id: 'results', label: 'Results', icon: FileText, group: 'PERFORMANCE', path: '/teacher/dashboard/results' },
+  { id: 'performance', label: 'Performance', icon: TrendingUp, group: 'PERFORMANCE', path: '/teacher/dashboard/performance' },
+  { id: 'remarks', label: 'Remarks', icon: MessageSquare, group: 'STUDENT MANAGEMENT', path: '/teacher/dashboard/remarks' },
+  { id: 'discipline', label: 'Discipline', icon: AlertCircle, group: 'STUDENT MANAGEMENT', path: '/teacher/dashboard/discipline' },
+  { id: 'sports', label: 'Sports', icon: Trophy, group: 'EXTRACURRICULAR', path: '/teacher/dashboard/sports' },
+  { id: 'announcements', label: 'Announcements', icon: Megaphone, group: 'COMMUNICATION', path: '/teacher/dashboard/announcements' },
+  { id: 'parent-complaints', label: 'Parent Complaints', icon: Mail, group: 'COMMUNICATION', path: '/teacher/dashboard/parent-complaints' },
+  { id: 'management-comms', label: 'Management Comms', icon: Award, group: 'COMMUNICATION', path: '/teacher/dashboard/management-comms' },
+  { id: 'circulars', label: 'Circulars', icon: FileCheck, group: 'COMMUNICATION', path: '/teacher/dashboard/circulars' },
+  { id: 'transit', label: 'Transit', icon: Bus, group: 'SERVICES', path: '/teacher/dashboard/transit' },
 ]
 
 export default function Layout({ children }) {
@@ -40,11 +40,11 @@ export default function Layout({ children }) {
   )
 
   const currentPath = location.pathname
-  const page = useMemo(() => {
-    const pathParts = currentPath.split('/').filter(Boolean)
-    if (pathParts.length === 1 && pathParts[0] === 'teacher') return 'dashboard'
-    if (pathParts.length > 1) return pathParts[1]
-    return 'dashboard'
+  
+  // Determine current page from URL
+  const currentPage = useMemo(() => {
+    const navItem = NAV.find(item => item.path === currentPath)
+    return navItem ? navItem.id : 'dashboard'
   }, [currentPath])
 
   const pageTitle = NAV.find((x) => x.path === currentPath)?.label || 'Teacher Dashboard'
@@ -61,10 +61,13 @@ export default function Layout({ children }) {
         brandIcon={GraduationCap}
         navLabel='MAIN NAVIGATION'
         navItems={navItems}
-        currentPage={page}
+        currentPage={currentPage}
         onNavigate={(pageId) => {
           const item = NAV.find(n => n.id === pageId)
-          if (item) navigate(item.path)
+          if (item) {
+            navigate(item.path)
+            setMobileNav(false)
+          }
         }}
         mobileNav={mobileNav}
         setMobileNav={setMobileNav}
