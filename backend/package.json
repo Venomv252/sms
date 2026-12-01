@@ -13,6 +13,8 @@
     "db:seed": "prisma db seed",
     "db:seed:superadmin": "node prisma/seed-superadmin.js",
     "db:seed:all-roles": "node prisma/seed-all-roles.js",
+    "db:seed:full": "node prisma/seed-master.js",
+    "db:seed:school": "node prisma/seed-full-school-300.js",
     "db:reset": "node prisma/reset-db.js",
     "db:studio": "prisma studio",
     "setup-and-start": "npm install && npm run db:generate && npm run db:deploy && npm start"
