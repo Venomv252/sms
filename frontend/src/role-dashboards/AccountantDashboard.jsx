@@ -18,6 +18,8 @@ import {
   FileText,
   Wallet,
   CreditCard,
+  BookOpen,
+  UserCheck,
 } from "lucide-react";
 import RoleSidebar from "../components/RoleSidebar.jsx";
 import "./admin.css";
@@ -38,9 +40,15 @@ import StudentFeeManagement from "./accountant/pages/StudentFeeManagement.jsx";
 import InvoiceManagement from "./accountant/pages/InvoiceManagement.jsx";
 import SalaryManagement from "./accountant/pages/SalaryManagement.jsx";
 import BillPayments from "./accountant/pages/BillPayments.jsx";
+import ClassManagement from "./accountant/pages/ClassManagement.jsx";
+import SubjectManagement from "./accountant/pages/SubjectManagement.jsx";
+import SubstituteAssignments from "./accountant/pages/SubstituteAssignments.jsx";
 
 const NAV = [
   { id: "overview", label: "Dashboard", icon: LayoutDashboard, group: "OVERVIEW" },
+  { id: "class-management", label: "Class Management", icon: BookOpen, group: "ACADEMIC MANAGEMENT" },
+  { id: "subject-management", label: "Subject Management", icon: BookOpen, group: "ACADEMIC MANAGEMENT" },
+  { id: "substitute-assignments", label: "Substitute Teachers", icon: UserCheck, group: "ACADEMIC MANAGEMENT" },
   { id: "student-registration", label: "Register Student", icon: UserPlus, group: "USER MANAGEMENT" },
   { id: "parent-registration", label: "Register Parent", icon: UsersRound, group: "USER MANAGEMENT" },
   { id: "teacher-registration", label: "Register Teacher", icon: GraduationCap, group: "USER MANAGEMENT" },
@@ -93,6 +101,12 @@ export default function AccountantDashboard() {
     const pageProps = { setError, setMessage };
 
     switch (page) {
+      case "class-management":
+        return <ClassManagement {...pageProps} />;
+      case "subject-management":
+        return <SubjectManagement {...pageProps} />;
+      case "substitute-assignments":
+        return <SubstituteAssignments {...pageProps} />;
       case "student-registration":
         return <StudentRegistration {...pageProps} />;
       case "parent-registration":

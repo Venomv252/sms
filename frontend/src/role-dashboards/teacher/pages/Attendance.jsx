@@ -32,11 +32,17 @@ export default function Attendance() {
   const [saving, setSaving] = useState(false)
   const [successMessage, setSuccessMessage] = useState('')
   const [tab, setTab] = useState('all')
+  const [substituteAssignments, setSubstituteAssignments] = useState([])
 
   // Load teacher's classes
   useEffect(() => {
     loadClasses()
   }, [])
+
+  // Load substitute assignments when date changes
+  useEffect(() => {
+    loadSubstituteAssignments()
+  }, [selectedDate])
 
   // Load students when class is selected
   useEffect(() => {
@@ -46,16 +52,49 @@ export default function Attendance() {
     }
   }, [selectedClass, selectedDate])
 
+  const loadSubstituteAssignments = async () => {
+    try {
+      const params = new URLSearchParams({ date: selectedDate })
+      const response = await apiGet(`/substitute-assignments?${params.toString()}`)
+      setSubstituteAssignments(response.data?.assignments || [])
+    } catch (err) {
+      console.error('Failed to load substitute assignments:', err)
+      // Don't show error to user, just log it
+    }
+  }
+
+  const getSubstituteInfo = (classId) => {
+    return substituteAssignments.find(assignment => assignment.class.id === classId)
+  }
+
   const loadClasses = async () => {
     try {
       setLoading(true)
-      const response = await apiGet('/teachers/me')
-      const teacher = response.data
-      setClasses(teacher.classes || [])
-      if (teacher.classes && teacher.classes.length > 0) {
-        setSelectedClass(teacher.classes[0])
+      setError(null)
+      
+      // First, get teacher's own data
+      const teacherResponse = await apiGet('/teachers/me')
+      const teacher = teacherResponse.data
+      
+      if (!teacher) {
+        setError('Teacher profile not found. Please contact administration.')
+        return
+      }
+      
+      // Then get the classes assigned to this teacher
+      const classesResponse = await apiGet('/classes')
+      const allClasses = classesResponse.data?.classes || []
+      
+      // Set the classes
+      setClasses(allClasses)
+      
+      if (allClasses.length > 0) {
+        setSelectedClass(allClasses[0])
+      } else {
+        setError('No classes assigned to you yet. Please contact administration.')
       }
     } catch (err) {
+      console.error('Failed to load classes:', err)
       setError('Failed to load classes: ' + (err.message || 'Unknown error'))
     } finally {
       setLoading(false)
@@ -64,17 +103,20 @@ export default function Attendance() {
 
   const loadStudents = async () => {
     try {
-      const response = await apiGet('/students')
-      const allStudents = response.data || []
+      // Fetch students filtered by grade and section
+      const params = new URLSearchParams({
+        grade: selectedClass.grade,
+        section: selectedClass.section,
+        limit: '500'
+      })
+      const response = await apiGet(`/students?${params.toString()}`)
       
-      // Filter students by selected class grade and section
-      const classStudents = allStudents.filter(
-        s => s.grade === selectedClass.grade && s.section === selectedClass.section
-      )
-      setStudents(classStudents)
+      // Handle both data structure formats
+      const studentsData = response.data?.students || response.data || []
+      setStudents(studentsData)
     } catch (err) {
       console.error('Failed to load students:', err)
-      setError('Failed to load students')
+      setError('Failed to load students: ' + (err.message || 'Unknown error'))
     }
   }
 
@@ -165,6 +207,7 @@ export default function Attendance() {
 
   const stats = getStats()
   const attendanceRate = stats.total > 0 ? Math.round(((stats.present + stats.late) / stats.total) * 100) : 0
+  const substituteInfo = selectedClass ? getSubstituteInfo(selectedClass.id) : null
 
   if (loading) {
     return (
@@ -200,6 +243,79 @@ export default function Attendance() {
         <div className="alert alert-danger" style={{ marginBottom: 16 }}>
           <AlertTriangle size={16} />
           <span>{error}</span>
+        </div>
+      )}
+
+      {/* Substitute Teacher Banner */}
+      {substituteInfo && (
+        <div style={{ 
+          background: 'linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%)',
+          border: '2px solid #3b82f6',
+          borderRadius: 8,
+          padding: 16,
+          marginBottom: 20,
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: 12
+        }}>
+          <div style={{ 
+            background: '#3b82f6',
+            borderRadius: 8,
+            padding: 10,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0
+          }}>
+            <Shield size={24} style={{ color: 'white' }} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div style={{ 
+              fontSize: 15, 
+              fontWeight: 700, 
+              color: '#1e40af',
+              marginBottom: 6,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8
+            }}>
+              <span>Substitute Teacher Assignment</span>
+              <span style={{ 
+                background: '#3b82f6',
+                color: 'white',
+                padding: '2px 8px',
+                borderRadius: 4,
+                fontSize: 11,
+                fontWeight: 600
+              }}>
+                ACTIVE
+              </span>
+            </div>
+            <div style={{ fontSize: 14, color: '#1e40af', marginBottom: 8 }}>
+              You are covering for <strong>{substituteInfo.class.originalTeacher.name}</strong> today
+            </div>
+            <div style={{ 
+              display: 'grid',
+              gap: 8,
+              fontSize: 13,
+              color: '#1e40af'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontWeight: 600 }}>Reason:</span>
+                <span>{substituteInfo.reason}</span>
+              </div>
+              {substituteInfo.notes && (
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                  <span style={{ fontWeight: 600, flexShrink: 0 }}>Notes:</span>
+                  <span>{substituteInfo.notes}</span>
+                </div>
+              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontWeight: 600 }}>Original Teacher Contact:</span>
+                <span>{substituteInfo.class.originalTeacher.email}</span>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -375,14 +491,14 @@ export default function Attendance() {
                             background: currentStatus ? statusColor[currentStatus] : '#94a3b8',
                             color: 'white'
                           }}>
-                            {student.user.firstName?.[0]}{student.user.lastName?.[0]}
+                            {student.user?.firstName?.[0] || student.name?.[0] || 'S'}{student.user?.lastName?.[0] || student.name?.split(' ')[1]?.[0] || ''}
                           </div>
                           <div>
                             <div style={{ fontWeight: 600, fontSize: 14 }}>
-                              {student.user.firstName} {student.user.lastName}
+                              {student.user ? `${student.user.firstName} ${student.user.lastName}` : student.name || 'Unknown'}
                             </div>
                             <div style={{ fontSize: 11, color: '#94a3b8' }}>
-                              {student.admissionNumber}
+                              {student.admissionNumber || 'N/A'}
                             </div>
                           </div>
                         </div>

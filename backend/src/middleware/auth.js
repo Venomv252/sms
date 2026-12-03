@@ -69,9 +69,22 @@ export async function auth(req, res, next) {
 
 export function allowRoles(...roles) {
   return (req, res, next) => {
-    if (!req.user || !roles.includes(req.user.role)) {
-      return res.status(403).json({ status: "error", message: "Insufficient permissions" });
+    if (!req.user) {
+      return res.status(401).json({ 
+        status: "error", 
+        message: "Authentication required. Please log in again." 
+      });
     }
+    
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({ 
+        status: "error", 
+        message: `Insufficient permissions. Required role: ${roles.join(', ')}. Your role: ${req.user.role}`,
+        requiredRoles: roles,
+        userRole: req.user.role
+      });
+    }
+    
     return next();
   };
 }
