@@ -1355,3 +1355,23 @@
 
 .parent-dashboard-root .avatar-orange { background: var(--orange);   }
 
+
+/* Loading shimmer animation */
+@keyframes shimmer {
+  0% {
+    left: -100%;
+  }
+  100% {
+    left: 100%;
+  }
+}
+
+/* Spinner animation */
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

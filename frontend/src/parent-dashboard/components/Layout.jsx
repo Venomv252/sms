@@ -1,47 +1,57 @@
 import React, { useState } from 'react'
-import { Outlet, NavLink, useLocation } from 'react-router-dom'
+import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard, Activity, Clock, CheckSquare, BarChart2,
-  BookOpen, BookMarked, Calendar, ClipboardList, Award,
-  AlarmClock, Star, HelpCircle, MessageSquare, Bell, Megaphone,
-  DollarSign, Bus, ChevronDown, Menu, X, GraduationCap, Zap, Users
+  LayoutDashboard, Activity, CheckSquare, BarChart2,
+  BookOpen, Calendar, Award, Bell, MessageSquare,
+  DollarSign, Bus, ChevronDown, Menu, X, GraduationCap, Users, LogOut
 } from 'lucide-react'
+import { useSelectedStudents } from '../ParentDashboardApp.jsx'
+import { clearApiSession } from '../../api.js'
 
 const navItems = [
   { section: 'OVERVIEW' },
-  { label: 'Dashboard',                    path: '/parent/dashboard',           icon: LayoutDashboard },
-  { label: 'Child Daily Pulse',            path: '/parent/dashboard/child-daily-pulse',   icon: Activity },
-  { label: 'School Timings & Uniform',     path: '/parent/dashboard/school-timings',      icon: Clock },
+  { label: 'Dashboard',                    path: '/parent/dashboard',                     icon: LayoutDashboard },
+  { label: 'Child Daily Summary',          path: '/parent/dashboard/child-daily-pulse',   icon: Activity },
 
-  { section: 'ACADEMICS & PROGRESS' },
-  { label: 'Attendance Tracker',           path: '/parent/dashboard/attendance',          icon: CheckSquare },
-  { label: 'Performance (Subject-wise)',   path: '/parent/dashboard/performance',         icon: BarChart2 },
+  { section: 'ACADEMICS' },
+  { label: 'Attendance',                   path: '/parent/dashboard/attendance',          icon: CheckSquare },
+  { label: 'Performance & Reports',        path: '/parent/dashboard/performance',         icon: BarChart2 },
   { label: 'Homework & Assignments',       path: '/parent/dashboard/homework',            icon: BookOpen },
-  { label: 'Syllabus & Course Progress',   path: '/parent/dashboard/syllabus',            icon: BookMarked },
-  { label: 'Timetable & Academic Calendar',path: '/parent/dashboard/timetable',           icon: Calendar },
+  { label: 'Exam Schedule & Results',      path: '/parent/dashboard/results',             icon: Award },
+  { label: 'Timetable',                    path: '/parent/dashboard/timetable',           icon: Calendar },
 
-  { section: 'EXAMS & RESULTS' },
-  { label: 'Exam Datesheet & Hall Tickets',path: '/parent/dashboard/exam-datesheet',      icon: ClipboardList },
-  { label: 'Results & Report Cards',       path: '/parent/dashboard/results',             icon: Award },
-  { label: 'PTM Scheduler',               path: '/parent/dashboard/ptm-scheduler',       icon: AlarmClock },
+  { section: 'COMMUNICATION' },
+  { label: 'Notices & Announcements',      path: '/parent/dashboard/notice-board',        icon: Bell },
+  { label: 'Messages & Support',           path: '/parent/dashboard/query-helpdesk',      icon: MessageSquare },
 
-  { section: 'COMMUNICATION & FEEDBACK' },
-  { label: 'Teacher Remarks & Discipline', path: '/parent/dashboard/teacher-remarks',     icon: Star },
-  { label: 'Query & Helpdesk',            path: '/parent/dashboard/query-helpdesk',      icon: HelpCircle },
-  { label: 'Parent-Management Comms',     path: '/parent/dashboard/parent-management',   icon: MessageSquare },
-  { label: 'Notice Board & Circulars',    path: '/parent/dashboard/notice-board',        icon: Bell },
-  { label: 'Class Announcements',         path: '/parent/dashboard/class-announcements', icon: Megaphone },
-
-  { section: 'OPERATIONS & FEES' },
-  { label: 'Fee Payment & Invoices',      path: '/parent/dashboard/fee-payment',         icon: DollarSign },
-  { label: 'Child Commute & Bus Tracker', path: '/parent/dashboard/commute-bus',         icon: Bus },
-  { label: 'Family Profile & Records',    path: '/parent/dashboard/family-profile',      icon: Users },
+  { section: 'SERVICES' },
+  { label: 'Fee Payments',                 path: '/parent/dashboard/fee-payment',         icon: DollarSign },
+  { label: 'Transport & Bus Tracking',     path: '/parent/dashboard/commute-bus',         icon: Bus },
+  { label: 'Family Profile',               path: '/parent/dashboard/family-profile',      icon: Users },
 ]
 
 export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [studentDropdownOpen, setStudentDropdownOpen] = useState(false)
+  const { selectedStudentIds, setSelectedStudentIds, children, loading } = useSelectedStudents()
+  const navigate = useNavigate()
 
   const closeSidebar = () => setSidebarOpen(false)
+
+  // Get the currently selected student (single selection for now)
+  const selectedStudent = children.find(child => selectedStudentIds.includes(child.id))
+
+  const handleStudentSelect = (studentId) => {
+    setSelectedStudentIds([studentId])
+    setStudentDropdownOpen(false)
+  }
+
+  const handleLogout = () => {
+    clearApiSession()
+    navigate('/login')
+    // Reload to clear all state
+    window.location.reload()
+  }
 
   return (
     <div className="app-layout">
@@ -68,10 +78,13 @@ export default function Layout() {
               return <div key={idx} className="nav-section-label">{item.section}</div>
             }
             const Icon = item.icon
+            // Use 'end' prop for Dashboard to match only exact path
+            const isExactMatch = item.path === '/parent/dashboard'
             return (
               <NavLink
                 key={item.path}
                 to={item.path}
+                end={isExactMatch}
                 className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
                 onClick={closeSidebar}
               >
@@ -81,6 +94,26 @@ export default function Layout() {
             )
           })}
         </nav>
+
+        {/* Logout Button */}
+        <div style={{ padding: '12px 16px', borderTop: '1px solid var(--border-light)' }}>
+          <button
+            onClick={handleLogout}
+            className="nav-item"
+            style={{
+              width: '100%',
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              textAlign: 'left',
+              color: 'var(--red)',
+              fontWeight: 500
+            }}
+          >
+            <LogOut size={15} />
+            Logout
+          </button>
+        </div>
 
         <div className="sidebar-user">
           <div className="user-avatar">AS</div>
@@ -107,30 +140,122 @@ export default function Layout() {
               {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
 
-            {/* Chips – hidden progressively at small sizes */}
-            <div className="topbar-chip" style={{ minWidth: 0 }}>
-              <span className="dot" />
-              AY 2024–25 · Term II
-            </div>
-            <div className="topbar-chip secondary" style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              <GraduationCap size={12} />
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 180 }}>
-                Aarav Sharma – Grade 10-B
-              </span>
+            {/* Student Selection Dropdown */}
+            <div className="student-selector" style={{ position: 'relative' }}>
+              <button 
+                className="topbar-chip secondary" 
+                style={{ 
+                  minWidth: 0, 
+                  overflow: 'hidden', 
+                  textOverflow: 'ellipsis',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  border: '1px solid var(--border-color)',
+                  background: 'var(--bg-primary)'
+                }}
+                onClick={() => setStudentDropdownOpen(!studentDropdownOpen)}
+              >
+                <GraduationCap size={12} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }}>
+                  {loading ? 'Loading...' : selectedStudent ? `${selectedStudent.name} – Grade ${selectedStudent.grade}-${selectedStudent.section}` : 'Select Student'}
+                </span>
+                <ChevronDown size={12} style={{ flexShrink: 0 }} />
+              </button>
+
+              {/* Dropdown Menu */}
+              {studentDropdownOpen && children.length > 0 && (
+                <>
+                  <div 
+                    style={{
+                      position: 'fixed',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      zIndex: 998
+                    }}
+                    onClick={() => setStudentDropdownOpen(false)}
+                  />
+                  <div 
+                    style={{
+                      position: 'absolute',
+                      top: 'calc(100% + 4px)',
+                      left: 0,
+                      minWidth: '250px',
+                      background: 'var(--bg-primary)',
+                      border: '1px solid var(--border-color)',
+                      borderRadius: '8px',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+                      zIndex: 999,
+                      maxHeight: '300px',
+                      overflowY: 'auto'
+                    }}
+                  >
+                    {children.map((child) => (
+                      <button
+                        key={child.id}
+                        onClick={() => handleStudentSelect(child.id)}
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px',
+                          border: 'none',
+                          background: selectedStudentIds.includes(child.id) ? 'var(--bg-secondary)' : 'transparent',
+                          textAlign: 'left',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          borderBottom: '1px solid var(--border-color)',
+                          transition: 'background 0.2s'
+                        }}
+                        onMouseEnter={(e) => {
+                          if (!selectedStudentIds.includes(child.id)) {
+                            e.currentTarget.style.background = 'var(--bg-hover)'
+                          }
+                        }}
+                        onMouseLeave={(e) => {
+                          if (!selectedStudentIds.includes(child.id)) {
+                            e.currentTarget.style.background = 'transparent'
+                          }
+                        }}
+                      >
+                        <div style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '50%',
+                          background: 'var(--primary-color)',
+                          color: 'white',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 'bold',
+                          fontSize: '13px',
+                          flexShrink: 0
+                        }}>
+                          {child.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-primary)' }}>
+                            {child.name}
+                          </div>
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                            Grade {child.grade}-{child.section} · Roll {child.rollNumber}
+                          </div>
+                        </div>
+                        {selectedStudentIds.includes(child.id) && (
+                          <div style={{ color: 'var(--primary-color)', fontWeight: 'bold' }}>✓</div>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
           <div className="topbar-right">
-            <button className="btn btn-primary btn-sm">
-              <Zap size={13} />
-              <span className="hide-xs">Quick Action</span>
-            </button>
-
-            <div className="topbar-icon-btn">
-              <Bell size={16} />
-              <span className="badge">3</span>
-            </div>
-
             <div className="topbar-user">
               <div className="topbar-user-avatar">RS</div>
               <div className="topbar-user-info">

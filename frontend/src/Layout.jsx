@@ -108,7 +108,10 @@ export default function Layout({ children }) {
   const showToast = msg => setToast(msg);
   const closeModal = () => setModal(null);
 
-  const activeLabel = Object.entries(ROUTES).find(([,v]) => v === location.pathname)?.[0] || "Dashboard";
+  // Find active label by exact pathname match (sort by path length to match most specific first)
+  const activeLabel = Object.entries(ROUTES)
+    .sort(([,a], [,b]) => b.length - a.length) // Sort by path length descending (longest first)
+    .find(([,v]) => v === location.pathname)?.[0] || "Dashboard";
 
   const navTo = (label) => {
     const route = ROUTES[label];

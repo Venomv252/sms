@@ -3,46 +3,20 @@ import { Link } from 'react-router-dom'
 import {
   TrendingUp, AlertTriangle, Clock, CheckCircle, FileText,
   Users, Star, Zap, ChevronRight, MapPin, Phone, BookOpen,
-  Activity, Award, MessageSquare, Bell, Calendar, BarChart2
+  Activity, Award, MessageSquare, Bell, Calendar, BarChart2, Loader
 } from 'lucide-react'
-import StudentSelector from '../components/StudentSelector.jsx'
 import { useSelectedStudents } from '../ParentDashboardApp.jsx'
 import { apiGet } from '../../api.js'
 
-const liveUpdates = [
-  { time: 'Today, 10:45 AM', type: 'Attendance', text: 'Student marked Present in Morning Assembly & Roll Call', icon: CheckCircle, color: 'green' },
-  { time: 'Today, 09:30 AM', type: 'Academic', text: 'Physics – Chapter 10: Optics & Lens Formula assigned by teacher', icon: BookOpen, color: 'blue' },
-  { time: 'Yesterday', type: 'Performance', text: 'Mathematics Unit Test scored high — Top 5% of class', icon: Star, color: 'yellow' },
-  { time: 'Feb 20', type: 'Notice', text: 'Pre-Board Study Leave announced: March 1–4. Campus access restricted.', icon: Bell, color: 'orange' },
-  { time: 'Feb 19', type: 'Fee', text: 'Term III Fee ₹45,000 due March 15, 2025 — Pay via Portal', icon: AlertTriangle, color: 'red' },
-]
-
-const topSubjects = [
-  { subject: 'Computer Science (System)', score: 98, grade: 'A1', color: 'var(--primary)' },
-  { subject: 'Mathematics (Advanced)', score: 96, grade: 'A1', color: 'var(--primary)' },
-  { subject: 'Hindi Course A (Literature)', score: 90, grade: 'A1', color: '#3b82f6' },
-  { subject: 'English Language & Literature', score: 88, grade: 'A2', color: '#8b5cf6' },
-  { subject: 'Social Sciences (History/Eco/Pol.Sc)', score: 85, grade: 'A2', color: '#f97316' },
-]
-
-const pendingActions = [
-  { title: 'Countersign Physics assignment', due: 'Today 5 PM', urgent: true },
-  { title: 'Term III Fee ₹45,000 pending', due: 'Mar 15, 2025', urgent: true },
-  { title: 'Review & sign CBSE Hall Ticket', due: 'Feb 28', urgent: false },
-  { title: 'PTM slot booking for Term II review', due: 'Mar 1', urgent: false },
-]
-
-const quickStats = [
-  { label: 'Attendance', value: '94.2%', sub: '146/155 days', color: 'var(--primary)', icon: CheckCircle, path: '/parent/dashboard/attendance' },
-  { label: 'Class Rank', value: '#3', sub: 'of 43 students', color: '#3b82f6', icon: Award, path: '/parent/dashboard/performance' },
-  { label: 'Term Paid', value: '₹41,000', sub: 'Paid this Term', color: '#8b5cf6', icon: FileText, path: '/parent/dashboard/fee-payment' },
-  { label: 'Pending', value: '2', sub: 'Action Required', color: '#ef4444', icon: AlertTriangle, path: '/parent/dashboard/homework' },
-]
-
 export default function Dashboard() {
-  const [activeTab, setActiveTab] = useState('all')
   const { selectedStudentIds, children, loading: childrenLoading } = useSelectedStudents()
-  const [dashboardData, setDashboardData] = useState(null)
+  
+  // State for all dashboard data
+  const [attendance, setAttendance] = useState([])
+  const [homework, setHomework] = useState([])
+  const [results, setResults] = useState([])
+  const [fees, setFees] = useState([])
+  const [notices, setNotices] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -61,18 +35,28 @@ export default function Dashboard() {
     setLoading(true)
     setError('')
     try {
-      // Fetch dashboard data for selected students
-      const promises = selectedStudentIds.map(studentId =>
-        apiGet(`/parent/student/${studentId}/dashboard`).catch(err => {
-          console.warn(`Failed to load dashboard for student ${studentId}:`, err)
-          return null
-        })
-      )
+      // Fetch all data in parallel
+      const [attendanceRes, homeworkRes, resultsRes, feesRes, noticesRes] = await Promise.all([
+        apiGet('/attendance').catch(() => ({ data: [] })),
+        apiGet('/homework').catch(() => ({ data: [] })),
+        apiGet('/results').catch(() => ({ data: [] })),
+        apiGet('/fees').catch(() => ({ data: [] })),
+        apiGet('/notices').catch(() => ({ data: [] }))
+      ])
       
-      const results = await Promise.all(promises)
+      // Filter data for selected student
+      const studentId = selectedStudentIds[0]
       
-      // Combine data from all selected students
-      setDashboardData(results[0]) // For now, show first student's data
+      setAttendance((attendanceRes.data || []).filter(a => a.studentId === studentId))
+      setHomework((homeworkRes.data || []).filter(hw => {
+        // Check if homework is for student's class
+        return hw.class?.grade === selectedChild?.grade && 
+               hw.class?.section === selectedChild?.section
+      }))
+      setResults((resultsRes.data || []).filter(r => r.studentId === studentId))
+      setFees((feesRes.data || []).filter(f => f.studentId === studentId))
+      setNotices(noticesRes.data || [])
+      
     } catch (err) {
       console.error('Error loading dashboard:', err)
       setError(err.message || 'Failed to load dashboard data')
@@ -81,11 +65,156 @@ export default function Dashboard() {
     }
   }
 
+  // Calculate attendance percentage
+  const calculateAttendanceStats = () => {
+    if (attendance.length === 0) return { percentage: 0, present: 0, total: 0 }
+    const present = attendance.filter(a => a.status === 'PRESENT').length
+    const percentage = ((present / attendance.length) * 100).toFixed(1)
+    return { percentage, present, total: attendance.length }
+  }
+
+  // Calculate average score from results
+  const calculateAverageScore = () => {
+    if (results.length === 0) return 0
+    const totalPercentage = results.reduce((sum, r) => {
+      const percentage = (r.theoryMarks + r.internalMarks) / r.totalMarks * 100
+      return sum + percentage
+    }, 0)
+    return (totalPercentage / results.length).toFixed(1)
+  }
+
+  // Get pending homework count
+  const getPendingHomework = () => {
+    const now = new Date()
+    return homework.filter(hw => {
+      const submission = hw.submissions?.find(s => s.studentId === selectedStudentIds[0])
+      return !submission || submission.status === 'NOT_STARTED'
+    })
+  }
+
+  // Get pending fees
+  const getPendingFees = () => {
+    return fees.filter(f => f.status !== 'PAID')
+  }
+
+  // Get total pending fee amount
+  const getTotalPendingFees = () => {
+    return getPendingFees().reduce((sum, f) => sum + parseFloat(f.amount || 0), 0)
+  }
+
+  // Get recent activity/updates
+  const getRecentUpdates = () => {
+    const updates = []
+    
+    // Add recent attendance
+    if (attendance.length > 0) {
+      const latest = attendance[0]
+      updates.push({
+        time: new Date(latest.date).toLocaleDateString(),
+        type: 'Attendance',
+        text: `Student marked ${latest.status} ${latest.remarks ? `- ${latest.remarks}` : ''}`,
+        icon: CheckCircle,
+        color: latest.status === 'PRESENT' ? 'green' : 'orange'
+      })
+    }
+    
+    // Add recent homework
+    const recentHomework = homework.slice(0, 2)
+    recentHomework.forEach(hw => {
+      updates.push({
+        time: new Date(hw.dueDate).toLocaleDateString(),
+        type: 'Homework',
+        text: `${hw.subject?.name || 'Subject'}: ${hw.title}`,
+        icon: BookOpen,
+        color: new Date(hw.dueDate) < new Date() ? 'red' : 'blue'
+      })
+    })
+    
+    // Add recent results
+    if (results.length > 0) {
+      const latest = results[0]
+      const percentage = ((latest.theoryMarks + latest.internalMarks) / latest.totalMarks * 100).toFixed(1)
+      updates.push({
+        time: new Date(latest.createdAt).toLocaleDateString(),
+        type: 'Results',
+        text: `${latest.subject?.name || 'Subject'} ${latest.examType}: ${percentage}% (Grade ${latest.grade})`,
+        icon: Star,
+        color: percentage >= 90 ? 'green' : percentage >= 75 ? 'blue' : 'orange'
+      })
+    }
+    
+    // Add recent notices
+    const recentNotices = notices.slice(0, 2)
+    recentNotices.forEach(notice => {
+      updates.push({
+        time: new Date(notice.publishDate).toLocaleDateString(),
+        type: 'Notice',
+        text: notice.title,
+        icon: Bell,
+        color: notice.priority === 'HIGH' ? 'red' : notice.priority === 'MEDIUM' ? 'orange' : 'blue'
+      })
+    })
+    
+    // Sort by date (newest first) and limit to 5
+    return updates.slice(0, 5)
+  }
+
+  // Get subject-wise performance from results
+  const getSubjectPerformance = () => {
+    if (results.length === 0) return []
+    
+    // Group results by subject
+    const subjectMap = new Map()
+    results.forEach(result => {
+      const subjectName = result.subject?.name || 'Unknown Subject'
+      if (!subjectMap.has(subjectName)) {
+        subjectMap.set(subjectName, [])
+      }
+      subjectMap.get(subjectName).push(result)
+    })
+    
+    // Calculate average for each subject
+    const subjectPerformance = []
+    subjectMap.forEach((resultList, subjectName) => {
+      const avgPercentage = resultList.reduce((sum, r) => {
+        return sum + ((r.theoryMarks + r.internalMarks) / r.totalMarks * 100)
+      }, 0) / resultList.length
+      
+      const latestGrade = resultList[resultList.length - 1].grade
+      
+      subjectPerformance.push({
+        subject: subjectName,
+        score: avgPercentage.toFixed(0),
+        grade: latestGrade,
+        color: avgPercentage >= 90 ? 'var(--primary)' : avgPercentage >= 75 ? '#3b82f6' : '#f59e0b'
+      })
+    })
+    
+    // Sort by score descending
+    return subjectPerformance.sort((a, b) => b.score - a.score).slice(0, 5)
+  }
+
+  const attendanceStats = calculateAttendanceStats()
+  const avgScore = calculateAverageScore()
+  const pendingHomework = getPendingHomework()
+  const pendingFees = getPendingFees()
+  const totalPendingFees = getTotalPendingFees()
+  const recentUpdates = getRecentUpdates()
+  const subjectPerformance = getSubjectPerformance()
+
+  const quickStats = [
+    { label: 'Attendance', value: attendanceStats.total > 0 ? `${attendanceStats.percentage}%` : '0%', sub: attendanceStats.total > 0 ? `${attendanceStats.present}/${attendanceStats.total} days` : 'No data', color: 'var(--primary)', icon: CheckCircle, path: '/parent/dashboard/attendance' },
+    { label: 'Avg Score', value: results.length > 0 ? `${avgScore}%` : '0%', sub: `${results.length} assessment${results.length !== 1 ? 's' : ''}`, color: '#3b82f6', icon: Award, path: '/parent/dashboard/performance' },
+    { label: 'Pending Fees', value: `₹${totalPendingFees.toLocaleString()}`, sub: `${pendingFees.length} payment${pendingFees.length !== 1 ? 's' : ''}`, color: '#8b5cf6', icon: FileText, path: '/parent/dashboard/fee-payment' },
+    { label: 'Homework', value: `${pendingHomework.length}`, sub: pendingHomework.length === 1 ? '1 Pending task' : `${pendingHomework.length} Pending tasks`, color: '#ef4444', icon: AlertTriangle, path: '/parent/dashboard/homework' },
+  ]
+
   if (childrenLoading) {
     return (
       <div>
         <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
-          <div style={{ fontSize: '18px', marginBottom: '12px' }}>Loading...</div>
+          <Loader size={32} style={{ animation: 'spin 1s linear infinite', marginBottom: '12px' }} />
+          <div style={{ fontSize: '18px', marginBottom: '12px' }}>Loading children...</div>
         </div>
       </div>
     )
@@ -93,9 +222,6 @@ export default function Dashboard() {
 
   return (
     <div>
-      {/* Student Selection */}
-      <StudentSelector />
-
       {children.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
           <Users size={48} style={{ marginBottom: '16px', opacity: 0.5 }} />
@@ -104,8 +230,9 @@ export default function Dashboard() {
         </div>
       ) : selectedStudentIds.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
+          <Users size={48} style={{ marginBottom: '16px', opacity: 0.5 }} />
           <div style={{ fontSize: '18px', marginBottom: '8px' }}>Please Select a Child</div>
-          <div>Select one or more children above to view their dashboard.</div>
+          <div>Use the dropdown in the top navigation bar to select a child.</div>
         </div>
       ) : (
         <>
@@ -121,34 +248,73 @@ export default function Dashboard() {
                     <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', fontWeight: 600, marginBottom: 2 }}>
                       GUARDIAN PORTAL • {selectedStudentIds.length} {selectedStudentIds.length === 1 ? 'CHILD' : 'CHILDREN'} SELECTED
                     </div>
-                    <div style={{ fontSize: 22, fontWeight: 800, color: 'white' }}>{selectedChild?.name || 'Student'}</div>
+                    <div style={{ fontSize: 22, fontWeight: 800, color: 'white' }}>
+                      {selectedChild?.user?.firstName} {selectedChild?.user?.lastName}
+                    </div>
                     <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>
                       {selectedChild?.grade && selectedChild?.section 
                         ? `Grade ${selectedChild.grade} - ${selectedChild.section}` 
                         : 'Class Information'} • Roll #{selectedChild?.rollNumber || 'N/A'} • Greenwood High International School
                     </div>
                     <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', marginTop: 4 }}>
-                      Today • Live Sync Active
+                      {loading ? 'Loading data...' : 'Live data loaded'}
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-10 flex-wrap">
                   <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: 8, padding: '8px 14px', textAlign: 'center' }}>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', marginBottom: 2 }}>SYNC STATUS</div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: 'white' }}>● Live Sync Active</div>
+                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', marginBottom: 2 }}>ATTENDANCE</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'white' }}>
+                      {loading ? '...' : attendanceStats.total > 0 ? `${attendanceStats.percentage}%` : 'N/A'}
+                    </div>
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: 8, padding: '8px 14px', textAlign: 'center' }}>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', marginBottom: 2 }}>DOCUMENTS</div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: 'white' }}>4 KYC Verified</div>
+                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', marginBottom: 2 }}>AVG SCORE</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'white' }}>
+                      {loading ? '...' : results.length > 0 ? `${avgScore}%` : 'N/A'}
+                    </div>
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: 8, padding: '8px 14px', textAlign: 'center' }}>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', marginBottom: 2 }}>PUNCTUALITY</div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: 'white' }}>99.2% On-Time</div>
+                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.7)', marginBottom: 2 }}>HOMEWORK</div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'white' }}>
+                      {loading ? '...' : `${pendingHomework.length} Pending`}
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
           </div>
+
+          {/* Show subtle loading indicator at top if loading */}
+          {loading && (
+            <div style={{ 
+              background: 'linear-gradient(90deg, var(--primary) 0%, #3b82f6 100%)', 
+              height: '3px', 
+              marginBottom: '20px',
+              borderRadius: '2px',
+              overflow: 'hidden',
+              position: 'relative'
+            }}>
+              <div style={{
+                position: 'absolute',
+                top: 0,
+                left: '-100%',
+                width: '100%',
+                height: '100%',
+                background: 'rgba(255,255,255,0.3)',
+                animation: 'shimmer 1.5s infinite'
+              }} />
+            </div>
+          )}
+
+          {error && (
+            <div className="card mb-20" style={{ borderLeft: '4px solid var(--red)' }}>
+              <div className="card-body" style={{ padding: '12px 16px' }}>
+                <div style={{ color: 'var(--red)', fontWeight: 600, fontSize: '14px' }}>⚠ Error loading some data</div>
+                <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>{error}</div>
+              </div>
+            </div>
+          )}
 
           {/* Quick Stats */}
           <div className="grid grid-4 mb-20">
@@ -172,96 +338,156 @@ export default function Dashboard() {
             })}
           </div>
 
-          {/* Main Grid: Live Updates + Actions */}
+          {/* Main Grid: Live Updates + Recent Activity */}
           <div className="two-col mb-20">
             {/* Live Updates Feed */}
             <div className="card">
               <div className="card-header">
                 <div>
-                  <div className="card-title">Live Updates & Daily Status</div>
-                  <div className="card-subtitle">Real-time home-to-school updates • Last synced: just now</div>
+                  <div className="card-title">Recent Activity & Updates</div>
+                  <div className="card-subtitle">Latest updates from school</div>
                 </div>
-                <span className="tag tag-green">● Live</span>
+                <span className="tag tag-blue">{recentUpdates.length} Updates</span>
               </div>
               <div className="card-body" style={{ padding: 0 }}>
-                {liveUpdates.map((item, i) => {
-                  const Icon = item.icon
-                  return (
-                    <div key={i} className="flex items-start gap-12" style={{ padding: '14px 20px', borderBottom: '1px solid var(--border-light)' }}>
-                      <div className={`avatar avatar-sm avatar-${item.color}`} style={{ flexShrink: 0, marginTop: 2, fontSize: 11, width: 28, height: 28 }}>
-                        <Icon size={13} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-8 mb-4">
-                          <span className={`tag tag-${item.color}`} style={{ fontSize: 10 }}>{item.type}</span>
-                          <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{item.time}</span>
+                {recentUpdates.length === 0 ? (
+                  <div style={{ padding: '40px 20px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                    <Activity size={32} style={{ marginBottom: '8px', opacity: 0.5 }} />
+                    <div>No recent activity</div>
+                  </div>
+                ) : (
+                  recentUpdates.map((item, i) => {
+                    const Icon = item.icon
+                    return (
+                      <div key={i} className="flex items-start gap-12" style={{ padding: '14px 20px', borderBottom: i < recentUpdates.length - 1 ? '1px solid var(--border-light)' : 'none' }}>
+                        <div className={`avatar avatar-sm avatar-${item.color}`} style={{ flexShrink: 0, marginTop: 2, fontSize: 11, width: 28, height: 28 }}>
+                          <Icon size={13} />
                         </div>
-                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.4 }}>{item.text}</div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-8 mb-4">
+                            <span className={`tag tag-${item.color}`} style={{ fontSize: 10 }}>{item.type}</span>
+                            <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{item.time}</span>
+                          </div>
+                          <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.4 }}>{item.text}</div>
+                        </div>
                       </div>
-                    </div>
-                  )
-                })}
+                    )
+                  })
+                )}
               </div>
             </div>
 
-            {/* Pending Actions & Status */}
+            {/* Pending Actions */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {/* Today's Commute */}
-              {selectedChild?.hasTransport && (
+              {/* Pending Homework */}
+              {pendingHomework.length > 0 && (
                 <div className="card">
-                  <div className="card-header" style={{ paddingBottom: 12, paddingTop: 12 }}>
-                    <div className="card-title" style={{ fontSize: 14 }}>Today's Commute Status</div>
-                    <Link to="/parent/dashboard/commute-bus"><span className="tag tag-green" style={{ cursor: 'pointer', fontSize: 11 }}>Track Live</span></Link>
+                  <div className="card-header" style={{ paddingTop: 12, paddingBottom: 12 }}>
+                    <div className="card-title" style={{ fontSize: 14 }}>Pending Homework</div>
+                    <span className="tag tag-orange">{pendingHomework.length} Tasks</span>
                   </div>
-                  <div className="card-body" style={{ padding: '12px 16px' }}>
-                    <div className="flex items-center justify-between mb-8">
-                      <div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>Transport Route</div>
-                        <div style={{ fontSize: 14, fontWeight: 700 }}>
-                          {selectedChild?.transportAssignment?.route?.routeName || 'Route Assigned'}
+                  <div className="card-body" style={{ padding: '8px 0' }}>
+                    {pendingHomework.slice(0, 3).map((hw, i) => {
+                      const isOverdue = new Date(hw.dueDate) < new Date()
+                      return (
+                        <div key={i} className="flex items-center gap-12" style={{ padding: '10px 16px', borderBottom: i < pendingHomework.length - 1 ? '1px solid var(--border-light)' : 'none' }}>
+                          <div className="notif-dot" style={{ background: isOverdue ? 'var(--red)' : 'var(--orange)' }}></div>
+                          <div className="flex-1 min-w-0">
+                            <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)' }}>{hw.title}</div>
+                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                              {hw.subject?.name} • Due: {new Date(hw.dueDate).toLocaleDateString()}
+                            </div>
+                          </div>
+                          {isOverdue && <span className="tag tag-red" style={{ fontSize: 10 }}>Overdue</span>}
                         </div>
-                      </div>
-                      <div className="tag tag-green">● Active</div>
-                    </div>
+                      )
+                    })}
+                    {pendingHomework.length > 3 && (
+                      <Link to="/parent/dashboard/homework">
+                        <div style={{ padding: '10px 16px', textAlign: 'center', fontSize: '13px', color: 'var(--primary)', fontWeight: 600, cursor: 'pointer' }}>
+                          View all {pendingHomework.length} tasks →
+                        </div>
+                      </Link>
+                    )}
                   </div>
                 </div>
               )}
 
-              {/* Pending Actions */}
-              <div className="card">
-                <div className="card-header" style={{ paddingTop: 12, paddingBottom: 12 }}>
-                  <div className="card-title" style={{ fontSize: 14 }}>Pending Actions</div>
-                  <span className="tag tag-red">{pendingActions.length} Tasks</span>
-                </div>
-                <div className="card-body" style={{ padding: '8px 0' }}>
-                  {pendingActions.map((a, i) => (
-                    <div key={i} className="flex items-center gap-12" style={{ padding: '10px 16px', borderBottom: i < pendingActions.length - 1 ? '1px solid var(--border-light)' : 'none' }}>
-                      <div className="notif-dot" style={{ background: a.urgent ? 'var(--red)' : 'var(--orange)' }}></div>
-                      <div className="flex-1 min-w-0">
-                        <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)' }}>{a.title}</div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Due: {a.due}</div>
+              {/* Pending Fees */}
+              {pendingFees.length > 0 && (
+                <div className="card">
+                  <div className="card-header" style={{ paddingTop: 12, paddingBottom: 12 }}>
+                    <div className="card-title" style={{ fontSize: 14 }}>Pending Fees</div>
+                    <span className="tag tag-red">₹{totalPendingFees.toLocaleString()}</span>
+                  </div>
+                  <div className="card-body" style={{ padding: '8px 0' }}>
+                    {pendingFees.slice(0, 3).map((fee, i) => (
+                      <div key={i} className="flex items-center gap-12" style={{ padding: '10px 16px', borderBottom: i < pendingFees.length - 1 ? '1px solid var(--border-light)' : 'none' }}>
+                        <div className="notif-dot" style={{ background: 'var(--red)' }}></div>
+                        <div className="flex-1 min-w-0">
+                          <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                            ₹{parseFloat(fee.amount).toLocaleString()}
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                            {fee.term} • Due: {new Date(fee.dueDate).toLocaleDateString()}
+                          </div>
+                        </div>
                       </div>
-                      {a.urgent && <span className="tag tag-red" style={{ fontSize: 10 }}>Urgent</span>}
-                    </div>
-                  ))}
+                    ))}
+                    <Link to="/parent/dashboard/fee-payment">
+                      <button className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center', margin: '8px 16px', width: 'calc(100% - 32px)' }}>
+                        Pay Now
+                      </button>
+                    </Link>
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {/* Recent Notices */}
+              {notices.length > 0 && (
+                <div className="card">
+                  <div className="card-header" style={{ paddingTop: 12, paddingBottom: 12 }}>
+                    <div className="card-title" style={{ fontSize: 14 }}>School Notices</div>
+                    <span className="tag tag-blue">{notices.length}</span>
+                  </div>
+                  <div className="card-body" style={{ padding: '8px 0' }}>
+                    {notices.slice(0, 2).map((notice, i) => (
+                      <div key={i} className="flex items-start gap-12" style={{ padding: '10px 16px', borderBottom: i < 1 ? '1px solid var(--border-light)' : 'none' }}>
+                        <Bell size={14} style={{ marginTop: 2, color: 'var(--primary)', flexShrink: 0 }} />
+                        <div className="flex-1 min-w-0">
+                          <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)' }}>{notice.title}</div>
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                            {notice.category} • {new Date(notice.publishDate).toLocaleDateString()}
+                          </div>
+                        </div>
+                        {notice.priority === 'HIGH' && <span className="tag tag-red" style={{ fontSize: 10 }}>Important</span>}
+                      </div>
+                    ))}
+                    {notices.length > 2 && (
+                      <Link to="/parent/dashboard/notice-board">
+                        <div style={{ padding: '10px 16px', textAlign: 'center', fontSize: '13px', color: 'var(--primary)', fontWeight: 600, cursor: 'pointer' }}>
+                          View all notices →
+                        </div>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
           {/* Subject Performance */}
-          <div className="grid grid-3 mb-20">
-            {/* Subject Performance Table */}
-            <div className="card" style={{ gridColumn: 'span 1' }}>
+          {subjectPerformance.length > 0 && (
+            <div className="card mb-20">
               <div className="card-header">
                 <div>
                   <div className="card-title">Subject-Wise Performance</div>
-                  <div className="card-subtitle">Current Term Progress</div>
+                  <div className="card-subtitle">Based on {results.length} assessment(s)</div>
                 </div>
                 <Link to="/parent/dashboard/performance"><span className="tag tag-blue" style={{ cursor: 'pointer', fontSize: 10 }}>View All</span></Link>
               </div>
               <div className="card-body" style={{ padding: '14px 16px' }}>
-                {topSubjects.map((s, i) => (
+                {subjectPerformance.map((s, i) => (
                   <div key={i} style={{ marginBottom: 14 }}>
                     <div className="flex items-center justify-between mb-4">
                       <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-primary)', flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.subject}</div>
@@ -278,62 +504,7 @@ export default function Dashboard() {
                 <Link to="/parent/dashboard/performance"><button className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center', marginTop: 8 }}>View Full Report</button></Link>
               </div>
             </div>
-
-            {/* Homework Tasks */}
-            <div className="card">
-              <div className="card-header">
-                <div className="card-title">Homework & Assignments</div>
-                <Link to="/parent/dashboard/homework"><span className="tag tag-orange" style={{ cursor: 'pointer', fontSize: 10 }}>2 Pending</span></Link>
-              </div>
-              <div className="card-body" style={{ padding: '12px 16px' }}>
-                <div className="urgent-box mb-12">
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--orange)', marginBottom: 6 }}>● OVERDUE</div>
-                  <div style={{ fontSize: 13.5, fontWeight: 700 }}>Physics – Optics & Lens Formula</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>Due Today 5 PM</div>
-                </div>
-                <div style={{ background: 'var(--border-light)', borderRadius: 8, padding: '10px 12px', marginBottom: 8 }}>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 2 }}>NOT STARTED</div>
-                  <div style={{ fontSize: 13.5, fontWeight: 700 }}>Mathematics Problem Set</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Due Friday 3 PM</div>
-                </div>
-                <Link to="/parent/dashboard/homework"><button className="btn btn-secondary btn-sm" style={{ width: '100%', justifyContent: 'center', marginTop: 8 }}>View All Homework</button></Link>
-              </div>
-            </div>
-
-            {/* Fee Summary */}
-            <div className="card">
-              <div className="card-header">
-                <div className="card-title">Fee Management</div>
-                <Link to="/parent/dashboard/fee-payment"><span className="tag tag-red" style={{ cursor: 'pointer', fontSize: 10 }}>Payment Due</span></Link>
-              </div>
-              <div className="card-body" style={{ padding: '14px 16px' }}>
-                <div className="flex items-end gap-6 mb-4">
-                  <span style={{ fontSize: 26, fontWeight: 800, color: 'var(--red)' }}>₹45,000</span>
-                  <span className="tag tag-red" style={{ fontSize: 10, marginBottom: 4 }}>Due Soon</span>
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>Due Mar 15 • Term III Installment</div>
-                <div className="fee-row" style={{ fontSize: 13, paddingTop: 6 }}>
-                  <span>Transport</span><span style={{ fontWeight: 700 }}>₹5,000</span>
-                </div>
-                <div className="fee-row" style={{ fontSize: 13 }}>
-                  <span>Tuition</span><span style={{ fontWeight: 700 }}>₹28,000</span>
-                </div>
-                <div className="fee-row" style={{ fontSize: 13 }}>
-                  <span>Labs & Activities</span><span style={{ fontWeight: 700 }}>₹6,500</span>
-                </div>
-                <div className="fee-row" style={{ fontSize: 13 }}>
-                  <span>IT & Digital</span><span style={{ fontWeight: 700 }}>₹3,500</span>
-                </div>
-                <div className="fee-row" style={{ fontSize: 13 }}>
-                  <span>Assessments</span><span style={{ fontWeight: 700 }}>₹2,000</span>
-                </div>
-                <div style={{ borderTop: '2px solid var(--primary)', paddingTop: 10, marginTop: 6, display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 15 }}>
-                  <span>Total Due</span><span style={{ color: 'var(--red)' }}>₹45,000</span>
-                </div>
-                <Link to="/parent/dashboard/fee-payment"><button className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center', marginTop: 12 }}>Pay Now</button></Link>
-              </div>
-            </div>
-          </div>
+          )}
 
           {/* Quick Links */}
           <div className="grid grid-2 mb-20">
@@ -371,11 +542,11 @@ export default function Dashboard() {
                   <Link to="/parent/dashboard/query-helpdesk" className="btn btn-secondary btn-sm" style={{ justifyContent: 'center' }}>
                     <MessageSquare size={14} /> Helpdesk
                   </Link>
-                  <Link to="/parent/dashboard/ptm-scheduler" className="btn btn-secondary btn-sm" style={{ justifyContent: 'center' }}>
-                    <Clock size={14} /> PTM
-                  </Link>
                   <Link to="/parent/dashboard/teacher-remarks" className="btn btn-secondary btn-sm" style={{ justifyContent: 'center' }}>
                     <Star size={14} /> Remarks
+                  </Link>
+                  <Link to="/parent/dashboard/family-profile" className="btn btn-secondary btn-sm" style={{ justifyContent: 'center' }}>
+                    <Users size={14} /> Profile
                   </Link>
                 </div>
               </div>
