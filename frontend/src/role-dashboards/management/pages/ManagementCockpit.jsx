@@ -34,10 +34,64 @@ export default function ManagementCockpit() {
 
   if (loading) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px', flexDirection: 'column', gap: '12px' }}>
-        <Loader size={32} className="spinner" />
-        <div className="text-muted">Loading dashboard statistics...</div>
-      </div>
+      <>
+        <section className="platform-page-intro">
+          <div>
+            <h2>Institutional Executive Cockpit</h2>
+            <p>Loading governance dashboard...</p>
+          </div>
+        </section>
+
+        {/* Skeleton KPI Cards */}
+        <section className="superadmin-overview superadmin-kpis">
+          <article className="skeleton-loading">
+            <Users />
+            <span>Enrollment</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Total students</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <GraduationCap />
+            <span>Staffing</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Total staff</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <Activity />
+            <span>Attendance</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Today's rate</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <TrendingUp />
+            <span>Academic</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Performance</small>
+          </article>
+        </section>
+
+        {/* Skeleton Panel */}
+        <section className="superadmin-panel skeleton-loading">
+          <div className="superadmin-section-title">
+            <div>
+              <h2>
+                <BarChart3 size={19} /> Loading Statistics...
+              </h2>
+              <p>Please wait</p>
+            </div>
+          </div>
+          <div className="skeleton-row">
+            <div className="skeleton-icon"></div>
+            <div className="skeleton-content">
+              <div className="skeleton-line skeleton-line-title"></div>
+              <div className="skeleton-line skeleton-line-subtitle"></div>
+            </div>
+          </div>
+        </section>
+      </>
     );
   }
 

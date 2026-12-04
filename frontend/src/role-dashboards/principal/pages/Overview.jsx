@@ -34,7 +34,95 @@ export default function Overview({ setError, setMessage }) {
   }, []);
 
   if (loading) {
-    return <div className="superadmin-loading">Loading dashboard...</div>;
+    return (
+      <>
+        <section className="platform-page-intro">
+          <div>
+            <h2>Welcome to Your School</h2>
+            <p>
+              Comprehensive school management dashboard. Monitor key metrics, review recent activities, and manage daily operations.
+            </p>
+          </div>
+        </section>
+
+        {/* Skeleton KPI Cards */}
+        <section className="superadmin-overview superadmin-kpis">
+          <article className="skeleton-loading">
+            <GraduationCap />
+            <span>Total Students</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Enrolled students</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <Users />
+            <span>Total Teachers</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Teaching staff</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <Activity />
+            <span>Attendance Today</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Loading attendance data</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <CircleDollarSign />
+            <span>Fee Collection</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Loading fee data</small>
+          </article>
+        </section>
+
+        {/* Skeleton Panels */}
+        <div className="platform-overview-grid">
+          <section className="superadmin-panel skeleton-loading">
+            <div className="superadmin-section-title">
+              <div>
+                <h2>
+                  <Activity size={19} /> Key Metrics
+                </h2>
+                <p>Important operational indicators</p>
+              </div>
+            </div>
+            <div className="skeleton-row">
+              <div className="skeleton-icon"></div>
+              <div className="skeleton-content">
+                <div className="skeleton-line skeleton-line-title"></div>
+                <div className="skeleton-line skeleton-line-subtitle"></div>
+              </div>
+            </div>
+            <div className="skeleton-row">
+              <div className="skeleton-icon"></div>
+              <div className="skeleton-content">
+                <div className="skeleton-line skeleton-line-title"></div>
+                <div className="skeleton-line skeleton-line-subtitle"></div>
+              </div>
+            </div>
+          </section>
+
+          <section className="superadmin-panel skeleton-loading">
+            <div className="superadmin-section-title">
+              <div>
+                <h2>
+                  <CircleDollarSign size={19} /> Fee Collection Status
+                </h2>
+                <p>Financial overview</p>
+              </div>
+            </div>
+            <div className="skeleton-row">
+              <div className="skeleton-icon"></div>
+              <div className="skeleton-content">
+                <div className="skeleton-line skeleton-line-title"></div>
+                <div className="skeleton-line skeleton-line-subtitle"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </>
+    );
   }
 
   if (!overview) {

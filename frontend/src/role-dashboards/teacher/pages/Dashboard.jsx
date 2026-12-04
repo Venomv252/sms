@@ -77,7 +77,92 @@ export default function Dashboard() {
   }, []);
 
   if (loading) {
-    return <div className='superadmin-loading'>Loading dashboard...</div>;
+    return (
+      <>
+        <section className='platform-page-intro'>
+          <div>
+            <h2>Good morning, Teacher</h2>
+            <p>Loading your dashboard...</p>
+          </div>
+        </section>
+
+        {/* Skeleton KPI Cards */}
+        <section className='superadmin-overview superadmin-kpis'>
+          <article className='skeleton-loading'>
+            <Users />
+            <span>Total Students</span>
+            <strong className='skeleton-text'>--</strong>
+            <small>Across all classes</small>
+          </article>
+
+          <article className='skeleton-loading'>
+            <Calendar />
+            <span>Classes Today</span>
+            <strong className='skeleton-text'>--</strong>
+            <small>Teaching periods</small>
+          </article>
+
+          <article className='skeleton-loading'>
+            <Activity />
+            <span>Attendance Rate</span>
+            <strong className='skeleton-text'>--</strong>
+            <small>This month</small>
+          </article>
+
+          <article className='skeleton-loading'>
+            <FileText />
+            <span>Homework Pending</span>
+            <strong className='skeleton-text'>--</strong>
+            <small>Submissions to review</small>
+          </article>
+        </section>
+
+        {/* Skeleton Panels */}
+        <div className='platform-overview-grid'>
+          <section className='superadmin-panel skeleton-loading'>
+            <div className='superadmin-section-title'>
+              <div>
+                <h2>
+                  <Activity size={19} /> Key Teaching Metrics
+                </h2>
+                <p>Your performance indicators</p>
+              </div>
+            </div>
+            <div className='skeleton-row'>
+              <div className='skeleton-icon'></div>
+              <div className='skeleton-content'>
+                <div className='skeleton-line skeleton-line-title'></div>
+                <div className='skeleton-line skeleton-line-subtitle'></div>
+              </div>
+            </div>
+            <div className='skeleton-row'>
+              <div className='skeleton-icon'></div>
+              <div className='skeleton-content'>
+                <div className='skeleton-line skeleton-line-title'></div>
+                <div className='skeleton-line skeleton-line-subtitle'></div>
+              </div>
+            </div>
+          </section>
+
+          <section className='superadmin-panel skeleton-loading'>
+            <div className='superadmin-section-title'>
+              <div>
+                <h2>
+                  <AlertTriangle size={19} /> Attention Required
+                </h2>
+                <p>Pending actions and alerts</p>
+              </div>
+            </div>
+            <div className='skeleton-row'>
+              <div className='skeleton-icon'></div>
+              <div className='skeleton-content'>
+                <div className='skeleton-line skeleton-line-title'></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </>
+    );
   }
 
   if (!dashboardData) {

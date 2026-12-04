@@ -34,7 +34,85 @@ export default function AccountantOverview({ setError, setMessage }) {
   }, []);
 
   if (loading) {
-    return <div className="superadmin-loading">Loading overview...</div>;
+    return (
+      <>
+        <section className="platform-page-intro">
+          <div>
+            <h2>Financial Overview</h2>
+            <p>Monitor fee collection, pending payments, and financial performance</p>
+          </div>
+        </section>
+
+        {/* Skeleton KPI Cards */}
+        <section className="superadmin-overview superadmin-kpis">
+          <article className="skeleton-loading">
+            <DollarSign />
+            <span>Total Collected</span>
+            <strong className="skeleton-text">--</strong>
+            <small>This academic year</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <TrendingUp />
+            <span>Pending Collection</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Yet to be collected</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <TrendingDown />
+            <span>Overdue Fees</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Past due date</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <Users />
+            <span>Fee Defaulters</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Students with pending fees</small>
+          </article>
+        </section>
+
+        {/* Skeleton Panels */}
+        <div className="platform-overview-grid">
+          <section className="superadmin-panel skeleton-loading">
+            <div className="superadmin-section-title">
+              <div>
+                <h2>
+                  <CreditCard size={19} /> Loading Financial Data...
+                </h2>
+                <p>Please wait</p>
+              </div>
+            </div>
+            <div className="skeleton-row">
+              <div className="skeleton-icon"></div>
+              <div className="skeleton-content">
+                <div className="skeleton-line skeleton-line-title"></div>
+                <div className="skeleton-line skeleton-line-subtitle"></div>
+              </div>
+            </div>
+          </section>
+
+          <section className="superadmin-panel skeleton-loading">
+            <div className="superadmin-section-title">
+              <div>
+                <h2>
+                  <CheckCircle2 size={19} /> Loading Statistics...
+                </h2>
+                <p>Please wait</p>
+              </div>
+            </div>
+            <div className="skeleton-row">
+              <div className="skeleton-icon"></div>
+              <div className="skeleton-content">
+                <div className="skeleton-line skeleton-line-title"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </>
+    );
   }
 
   const formatCurrency = (amount) => {

@@ -211,10 +211,71 @@ export default function Attendance() {
 
   if (loading) {
     return (
-      <div style={{ padding: 40, textAlign: 'center' }}>
-        <RefreshCw size={24} style={{ animation: 'spin 1s linear infinite' }} />
-        <p style={{ marginTop: 12, color: '#64748b' }}>Loading classes...</p>
-      </div>
+      <>
+        <section className='platform-page-intro'>
+          <div>
+            <h2>Attendance Management</h2>
+            <p>Loading your classes...</p>
+          </div>
+        </section>
+
+        {/* Skeleton KPI Cards */}
+        <section className='superadmin-overview superadmin-kpis'>
+          <article className='skeleton-loading'>
+            <Users />
+            <span>Total Classes</span>
+            <strong className='skeleton-text'>--</strong>
+            <small>Assigned to you</small>
+          </article>
+
+          <article className='skeleton-loading'>
+            <Activity />
+            <span>Students</span>
+            <strong className='skeleton-text'>--</strong>
+            <small>Total enrolled</small>
+          </article>
+
+          <article className='skeleton-loading'>
+            <CheckCircle />
+            <span>Attendance Today</span>
+            <strong className='skeleton-text'>--</strong>
+            <small>Marked classes</small>
+          </article>
+
+          <article className='skeleton-loading'>
+            <Calendar />
+            <span>This Month</span>
+            <strong className='skeleton-text'>--</strong>
+            <small>Average rate</small>
+          </article>
+        </section>
+
+        {/* Skeleton Panel */}
+        <section className='superadmin-panel skeleton-loading'>
+          <div className='superadmin-section-title'>
+            <div>
+              <h2>
+                <GraduationCap size={19} /> Loading Classes...
+              </h2>
+              <p>Please wait</p>
+            </div>
+          </div>
+          <div className='skeleton-row'>
+            <div className='skeleton-icon'></div>
+            <div className='skeleton-content'>
+              <div className='skeleton-line skeleton-line-title'></div>
+              <div className='skeleton-line skeleton-line-subtitle'></div>
+            </div>
+          </div>
+          <div className='skeleton-row'>
+            <div className='skeleton-icon'></div>
+            <div className='skeleton-content'>
+              <div className='skeleton-line skeleton-line-title'></div>
+              <div className='skeleton-line skeleton-line-subtitle'></div>
+            </div>
+          </div>
+        </section>
+      </>
     )
   }
 

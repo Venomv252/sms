@@ -174,7 +174,67 @@ export default function LiveTracking({ setError, setMessage }) {
   }, [selectedTrip]);
 
   if (loading) {
-    return <div className="superadmin-loading">Loading live tracking...</div>;
+    return (
+      <>
+        <section className="platform-page-intro">
+          <div>
+            <h2>🗺️ Live GPS Tracking</h2>
+            <p>
+              Real-time bus location monitoring with WebSocket updates. Track all active trips and monitor fleet movement.
+            </p>
+          </div>
+        </section>
+
+        {/* Skeleton KPI Cards */}
+        <section className="superadmin-overview superadmin-kpis">
+          <article className="skeleton-loading">
+            <Navigation />
+            <span>Active Trips</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Buses on route</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <BusIcon />
+            <span>Total Buses</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Fleet size</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <Users />
+            <span>Students</span>
+            <strong className="skeleton-text">--</strong>
+            <small>On buses</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <Activity />
+            <span>GPS Status</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Connecting...</small>
+          </article>
+        </section>
+
+        {/* Skeleton Map Panel */}
+        <section className="superadmin-panel skeleton-loading">
+          <div className="superadmin-section-title">
+            <div>
+              <h2>
+                <MapPin size={19} /> Loading Live Map...
+              </h2>
+              <p>Initializing GPS tracking system</p>
+            </div>
+          </div>
+          <div style={{ height: "400px", background: "#f3f4f6", borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ textAlign: "center", color: "#6b7280" }}>
+              <Navigation size={48} style={{ margin: "0 auto 12px", opacity: 0.5 }} />
+              <p>Loading map...</p>
+            </div>
+          </div>
+        </section>
+      </>
+    );
   }
 
   // Merge API data with live WebSocket location updates

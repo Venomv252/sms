@@ -99,7 +99,85 @@ export default function Dashboard() {
   }, []);
 
   if (loading) {
-    return <div className='superadmin-loading'>Loading dashboard...</div>;
+    return (
+      <>
+        <section className='platform-page-intro'>
+          <div>
+            <h2>Welcome, Parent</h2>
+            <p>Loading your child's dashboard...</p>
+          </div>
+        </section>
+
+        {/* Skeleton KPI Cards */}
+        <section className='superadmin-overview superadmin-kpis'>
+          <article className='skeleton-loading'>
+            <Activity />
+            <span>Attendance Rate</span>
+            <strong className='skeleton-text'>--</strong>
+            <small>This month</small>
+          </article>
+
+          <article className='skeleton-loading'>
+            <CheckCircle />
+            <span>Homework Completed</span>
+            <strong className='skeleton-text'>--</strong>
+            <small>Assignments</small>
+          </article>
+
+          <article className='skeleton-loading'>
+            <FileText />
+            <span>Upcoming Exams</span>
+            <strong className='skeleton-text'>--</strong>
+            <small>This month</small>
+          </article>
+
+          <article className='skeleton-loading'>
+            <DollarSign />
+            <span>Fees Pending</span>
+            <strong className='skeleton-text'>--</strong>
+            <small>Amount due</small>
+          </article>
+        </section>
+
+        {/* Skeleton Panels */}
+        <div className='platform-overview-grid'>
+          <section className='superadmin-panel skeleton-loading'>
+            <div className='superadmin-section-title'>
+              <div>
+                <h2>
+                  <Calendar size={19} /> Today's Schedule
+                </h2>
+                <p>Loading classes...</p>
+              </div>
+            </div>
+            <div className='skeleton-row'>
+              <div className='skeleton-icon'></div>
+              <div className='skeleton-content'>
+                <div className='skeleton-line skeleton-line-title'></div>
+                <div className='skeleton-line skeleton-line-subtitle'></div>
+              </div>
+            </div>
+          </section>
+
+          <section className='superadmin-panel skeleton-loading'>
+            <div className='superadmin-section-title'>
+              <div>
+                <h2>
+                  <Bell size={19} /> Notifications
+                </h2>
+                <p>Loading updates...</p>
+              </div>
+            </div>
+            <div className='skeleton-row'>
+              <div className='skeleton-icon'></div>
+              <div className='skeleton-content'>
+                <div className='skeleton-line skeleton-line-title'></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </>
+    );
   }
 
   if (!dashboardData) {

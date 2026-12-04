@@ -92,9 +92,64 @@ export default function DriverCockpit() {
 
   if (loading) {
     return (
-      <div className="superadmin-loading">
-        <RefreshCw size={20} className="spin" /> Loading dashboard...
-      </div>
+      <>
+        <section className="platform-page-intro">
+          <div>
+            <h2>Welcome back, Driver!</h2>
+            <p>Loading your dashboard...</p>
+          </div>
+        </section>
+
+        {/* Skeleton KPI Cards */}
+        <section className="superadmin-overview superadmin-kpis">
+          <article className="skeleton-loading">
+            <Users />
+            <span>Assigned Students</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Total on route</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <UserCheck />
+            <span>Picked Up Today</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Loading data</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <CheckCircle />
+            <span>Completed Trips</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Scheduled trips</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <TrendingUp />
+            <span>Dropped Off</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Safe delivery</small>
+          </article>
+        </section>
+
+        {/* Skeleton Panel */}
+        <section className="superadmin-panel skeleton-loading">
+          <div className="superadmin-section-title">
+            <div>
+              <h2>
+                <Navigation size={19} /> Loading Route Information...
+              </h2>
+              <p>Please wait</p>
+            </div>
+          </div>
+          <div className="skeleton-row">
+            <div className="skeleton-icon"></div>
+            <div className="skeleton-content">
+              <div className="skeleton-line skeleton-line-title"></div>
+              <div className="skeleton-line skeleton-line-subtitle"></div>
+            </div>
+          </div>
+        </section>
+      </>
     );
   }
 

@@ -31,7 +31,75 @@ export default function Finance({ setError, setMessage }) {
   }, []);
 
   if (loading) {
-    return <div className="superadmin-loading">Loading financial data...</div>;
+    return (
+      <>
+        <section className="platform-page-intro">
+          <div>
+            <h2>Financial Management</h2>
+            <p>
+              Comprehensive financial overview including fee collection, pending amounts, and defaulter tracking.
+            </p>
+          </div>
+        </section>
+
+        {/* Skeleton KPI Cards */}
+        <section className="superadmin-overview superadmin-kpis">
+          <article className="skeleton-loading">
+            <CircleDollarSign />
+            <span>Total Fees</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Loading fee records</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <TrendingUp />
+            <span>Collection Status</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Collection rate</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <DollarSign />
+            <span>Collected</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Paid amount</small>
+          </article>
+
+          <article className="skeleton-loading">
+            <AlertTriangle />
+            <span>Pending</span>
+            <strong className="skeleton-text">--</strong>
+            <small>Outstanding amount</small>
+          </article>
+        </section>
+
+        {/* Skeleton Panels */}
+        <section className="superadmin-panel skeleton-loading">
+          <div className="superadmin-section-title">
+            <div>
+              <h2>
+                <PieChart size={19} /> Loading Financial Data...
+              </h2>
+              <p>Please wait while we fetch the latest information</p>
+            </div>
+          </div>
+          <div className="skeleton-row">
+            <div className="skeleton-icon"></div>
+            <div className="skeleton-content">
+              <div className="skeleton-line skeleton-line-title"></div>
+              <div className="skeleton-line skeleton-line-subtitle"></div>
+            </div>
+          </div>
+          <div className="skeleton-row">
+            <div className="skeleton-icon"></div>
+            <div className="skeleton-content">
+              <div className="skeleton-line skeleton-line-title"></div>
+              <div className="skeleton-line skeleton-line-subtitle"></div>
+            </div>
+          </div>
+        </section>
+      </>
+    );
   }
 
   if (!financeSummary) {

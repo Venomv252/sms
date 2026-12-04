@@ -20,6 +20,7 @@ import {
   Pencil,
   Trash2,
   AlertTriangle,
+  TrendingUp,
 } from "lucide-react";
 import { apiGet, apiPost, apiPatch, apiDelete } from "../api.js";
 import CredentialDisplay from "../components/CredentialDisplay.jsx";
@@ -368,7 +369,107 @@ export default function SchoolWorkspace({ school, onBack }) {
   if (loading && !data) {
     return (
       <div className="sw-shell">
-        <div className="sw-loading"><RefreshCw className="sw-spin" /> Loading {school.name} records…</div>
+        {/* Skeleton Navigation */}
+        <nav className="sw-nav skeleton-loading" aria-label="School workspace sections">
+          {SECTIONS.map(({ id, label, icon: Icon }) => (
+            <button key={id} className="skeleton-loading" disabled>
+              <Icon size={16} /> {label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Skeleton Welcome Section */}
+        <div className="sw-welcome skeleton-loading">
+          <div>
+            <h2>Loading {school.name}...</h2>
+            <p>Please wait while we fetch the school records</p>
+          </div>
+          <div className="sw-welcome-actions">
+            <span className="sw-live"><i /> Loading data</span>
+          </div>
+        </div>
+
+        {/* Skeleton Stats Grid */}
+        <section className="sw-stats-grid">
+          <article className="sw-stat-card skeleton-loading">
+            <div className="sw-stat-icon"><GraduationCap size={19} /></div>
+            <div className="sw-stat-label">Students</div>
+            <strong className="skeleton-text">--</strong>
+            <small>Enrolled student records</small>
+          </article>
+          <article className="sw-stat-card skeleton-loading">
+            <div className="sw-stat-icon"><Users size={19} /></div>
+            <div className="sw-stat-label">Teachers</div>
+            <strong className="skeleton-text">--</strong>
+            <small>Staff accounts</small>
+          </article>
+          <article className="sw-stat-card skeleton-loading">
+            <div className="sw-stat-icon"><BookOpen size={19} /></div>
+            <div className="sw-stat-label">Classes</div>
+            <strong className="skeleton-text">--</strong>
+            <small>Subjects configured</small>
+          </article>
+          <article className="sw-stat-card skeleton-loading">
+            <div className="sw-stat-icon"><Activity size={19} /></div>
+            <div className="sw-stat-label">Today's attendance</div>
+            <strong className="skeleton-text">--</strong>
+            <small>Present / marked</small>
+          </article>
+          <article className="sw-stat-card skeleton-loading">
+            <div className="sw-stat-icon"><IndianRupee size={19} /></div>
+            <div className="sw-stat-label">Fees collected</div>
+            <strong className="skeleton-text">₹--</strong>
+            <small>Paid fee records</small>
+          </article>
+          <article className="sw-stat-card skeleton-loading">
+            <div className="sw-stat-icon"><ClipboardList size={19} /></div>
+            <div className="sw-stat-label">Results published</div>
+            <strong className="skeleton-text">--</strong>
+            <small>Pending records</small>
+          </article>
+        </section>
+
+        {/* Skeleton Content Panels */}
+        <div className="sw-content-grid">
+          <section className="sw-panel skeleton-loading">
+            <div className="sw-panel-heading">
+              <div>
+                <h2><TrendingUp size={17} /> Loading Data...</h2>
+                <small>Please wait</small>
+              </div>
+            </div>
+            <div className="skeleton-row">
+              <div className="skeleton-icon"></div>
+              <div className="skeleton-content">
+                <div className="skeleton-line skeleton-line-title"></div>
+                <div className="skeleton-line skeleton-line-subtitle"></div>
+              </div>
+            </div>
+            <div className="skeleton-row">
+              <div className="skeleton-icon"></div>
+              <div className="skeleton-content">
+                <div className="skeleton-line skeleton-line-title"></div>
+                <div className="skeleton-line skeleton-line-subtitle"></div>
+              </div>
+            </div>
+          </section>
+
+          <section className="sw-panel skeleton-loading">
+            <div className="sw-panel-heading">
+              <div>
+                <h2><Users size={17} /> Loading Data...</h2>
+                <small>Please wait</small>
+              </div>
+            </div>
+            <div className="skeleton-row">
+              <div className="skeleton-icon"></div>
+              <div className="skeleton-content">
+                <div className="skeleton-line skeleton-line-title"></div>
+                <div className="skeleton-line skeleton-line-subtitle"></div>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
     );
   }
