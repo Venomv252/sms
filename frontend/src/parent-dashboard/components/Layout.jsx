@@ -49,20 +49,10 @@ export default function Layout() {
   // Get the currently selected student (single selection for now)
   const selectedStudent = children.find(child => selectedStudentIds.includes(child.id))
 
-  // Get student name - handles both direct name field and user.firstName/lastName structure
+  // Get student name - backend returns name as "FirstName LastName" string
   const getStudentName = () => {
     if (!selectedStudent) return 'No Student Selected'
-    
-    // Check if student has direct name field
-    if (selectedStudent.name) return selectedStudent.name
-    
-    // Check if student has user object with firstName/lastName
-    if (selectedStudent.user?.firstName && selectedStudent.user?.lastName) {
-      return `${selectedStudent.user.firstName} ${selectedStudent.user.lastName}`
-    }
-    
-    // Fallback
-    return 'Student'
+    return selectedStudent.name || 'Student'
   }
 
   // Get student initials
@@ -221,8 +211,8 @@ export default function Layout() {
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  border: '1px solid var(--border-color)',
-                  background: 'var(--bg-primary)'
+                  border: '1px solid var(--border)',
+                  background: 'var(--white)'
                 }}
                 onClick={() => setStudentDropdownOpen(!studentDropdownOpen)}
               >
@@ -253,8 +243,8 @@ export default function Layout() {
                       top: 'calc(100% + 4px)',
                       left: 0,
                       minWidth: '250px',
-                      background: 'var(--bg-primary)',
-                      border: '1px solid var(--border-color)',
+                      background: 'var(--white)',
+                      border: '1px solid var(--border)',
                       borderRadius: '8px',
                       boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
                       zIndex: 999,
@@ -263,32 +253,32 @@ export default function Layout() {
                     }}
                   >
                     {children.map((child) => {
-                      // Get child name - handle both direct name and user.firstName/lastName
-                      const childName = child.name || (child.user?.firstName && child.user?.lastName 
-                        ? `${child.user.firstName} ${child.user.lastName}` 
-                        : 'Student')
+                      const childName = child.name || 'Student'
                       const childInitial = childName.charAt(0).toUpperCase()
                       
                       return (
                         <button
                           key={child.id}
-                          onClick={() => handleStudentSelect(child.id)}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            handleStudentSelect(child.id)
+                          }}
                           style={{
                             width: '100%',
                             padding: '10px 12px',
                             border: 'none',
-                            background: selectedStudentIds.includes(child.id) ? 'var(--bg-secondary)' : 'transparent',
+                            background: selectedStudentIds.includes(child.id) ? 'var(--primary-lighter)' : 'transparent',
                             textAlign: 'left',
                             cursor: 'pointer',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '8px',
-                            borderBottom: '1px solid var(--border-color)',
+                            borderBottom: '1px solid var(--border)',
                             transition: 'background 0.2s'
                           }}
                           onMouseEnter={(e) => {
                             if (!selectedStudentIds.includes(child.id)) {
-                              e.currentTarget.style.background = 'var(--bg-hover)'
+                              e.currentTarget.style.background = 'var(--border-light)'
                             }
                           }}
                           onMouseLeave={(e) => {
@@ -301,7 +291,7 @@ export default function Layout() {
                             width: '32px',
                             height: '32px',
                             borderRadius: '50%',
-                            background: 'var(--primary-color)',
+                            background: 'var(--primary)',
                             color: 'white',
                             display: 'flex',
                             alignItems: 'center',
@@ -321,7 +311,7 @@ export default function Layout() {
                             </div>
                           </div>
                           {selectedStudentIds.includes(child.id) && (
-                            <div style={{ color: 'var(--primary-color)', fontWeight: 'bold' }}>✓</div>
+                            <div style={{ color: 'var(--primary)', fontWeight: 'bold' }}>✓</div>
                           )}
                         </button>
                       )

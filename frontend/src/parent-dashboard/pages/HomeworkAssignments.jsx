@@ -1,53 +1,138 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Download, ExternalLink, CheckCircle, Clock, AlertCircle, BookOpen } from 'lucide-react'
 import { useSchoolInfo } from '../../hooks/useSchoolInfo.js'
-
-const assignments = [
-  {
-    subject: 'Physics', chapter: 'Chapter 10', dueLabel: '● Due Today, 05:00 PM',
-    title: 'Optics & Lens Formu...', turnitin: '0% (Clean)',
-    teacher: 'Dr. Alistair Evans', details: 'Complete Problems 14 through 22 with ray diagrams.',
-    progress: 6, total: 8, status: 'urgent', action1: 'View Worksheet', action2: 'Countersign',
-    color: '#f97316'
-  },
-  {
-    subject: 'Computer Applications', chapter: '', dueLabel: '● Due Tomorrow, 08:30 AM',
-    title: 'Python BST Tree Trav...', turnitin: 'Code Syntax Passed',
-    teacher: 'Mr. Rajesh Sen', details: 'Implement In-order, Pre-order & Post-order traversals with recursion.',
-    progress: 1, total: 1, status: 'ready', action1: 'Inspect Code (.py)', action2: 'Review Draft',
-    color: '#22c55e'
-  },
-  {
-    subject: 'History & Civics', chapter: '', dueLabel: '● Due Friday, 03:00 PM',
-    title: 'Nationalist Center...', turnitin: '',
-    teacher: 'Mrs. N. Sen', details: 'Identity Champion, Kheda, Ahmedabad, and Dandion on the physical map.',
-    progress: 0, total: 0, status: 'not-started', action1: 'Download Map Template', action2: 'Set Reminder',
-    color: '#9ca3af'
-  },
-]
-
-const diaryItems = [
-  { label: "Tonight's Target Hours:", value: '1h 45m' },
-  { label: "Student Self-Audit:", value: 'Logged by Aarav ✓' },
-]
-
-const graded = [
-  { subject: 'MATHEMATICS', item: 'Ch8: Trigonometric Identities', score: '10/10', remark: '"Excellent step-by-step proof presentation. Neatly derived equations."', teacher: 'Mrs. Savita Roy', when: 'Graded Yesterday' },
-  { subject: 'ENGLISH LITERATURE', item: "Essay: Shakespeare's Julius Caesar", score: '18/20', remark: '"Strong thesis, focus on concise transitions in the second argument."', teacher: 'Dr. Alistair Evans', when: 'Graded 3 days ago' },
-  { subject: 'CHEMISTRY LAB', item: 'Practical Journal: Titration Curves', score: '15/15', remark: 'Certified with Honors by Dr. Shalini Menon. Graph observations match theoretical tolerances.', teacher: 'Dr. Shalini Menon', when: 'Graded Oct 20' },
-]
-
-const workload = [
-  { day: 'MON', hours: 1.5, label: 'Physics, Eng', color: 'var(--primary)', pct: 60 },
-  { day: 'TUE (TODAY)', hours: 1.75, label: 'Physics, Pyt...', color: 'var(--orange)', pct: 70, today: true },
-  { day: 'WED', hours: 1.0, label: 'Maths Pract...', color: 'var(--primary)', pct: 40 },
-  { day: 'THU', hours: 1.75, label: 'Chem, Hist...', color: 'var(--primary)', pct: 70 },
-  { day: 'FRI', hours: 0.75, label: '5&1 Map W...', color: '#22c55e', pct: 30 },
-]
+import { useSelectedStudents } from '../ParentDashboardApp.jsx'
+import { apiGet } from '../../api.js'
 
 export default function HomeworkAssignments() {
   const { schoolName } = useSchoolInfo()
-  const [activeTab, setActiveTab] = useState('Due Soon (2)')
+  const { selectedStudentIds, children } = useSelectedStudents()
+  const [activeTab, setActiveTab] = useState('due-soon')
+  const [homework, setHomework] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  const selectedStudent = children.find(child => selectedStudentIds.includes(child.id))
+
+  // Load homework data
+  useEffect(() => {
+    const loadHomework = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const response = await apiGet('/homework')
+        setHomework(response.data || [])
+      } catch (err) {
+        console.error('Error loading homework:', err)
+        setError(err.message || 'Failed to load homework')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadHomework()
+  }, [])
+
+  // Helper: Get submission status for a homework item
+  const getSubmissionStatus = (hw) => {
+    if (!hw.submissions || hw.submissions.length === 0) {
+      return 'not-started'
+    }
+    const submission = hw.submissions[0]
+    if (submission.status === 'EVALUATED') {
+      return 'graded'
+    }
+    if (submission.status === 'LATE') {
+      return 'late'
+    }
+    if (submission.status === 'SUBMITTED') {
+      return 'submitted'
+    }
+    return 'not-started'
+  }
+
+  // Helper: Check if homework is due soon (within 2 days)
+  const isDueSoon = (dueDate) => {
+    const now = new Date()
+    const due = new Date(dueDate)
+    const diffHours = (due - now) / (1000 * 60 * 60)
+    return diffHours <= 48 && diffHours > 0
+  }
+
+  // Helper: Check if homework is overdue
+  const isOverdue = (dueDate) => {
+    return new Date(dueDate) < new Date()
+  }
+
+  // Helper: Format due date
+  const formatDueDate = (dueDate) => {
+    const date = new Date(dueDate)
+    const now = new Date()
+    const diffHours = (date - now) / (1000 * 60 * 60)
+
+    if (diffHours < 0) {
+      return `Overdue since ${date.toLocaleDateString()}`
+    }
+    if (diffHours < 24) {
+      return `Due Today, ${date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`
+    }
+    if (diffHours < 48) {
+      return `Due Tomorrow, ${date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`
+    }
+    return `Due ${date.toLocaleDateString()}`
+  }
+
+  // Filter homework by tab
+  const filterHomework = () => {
+    switch (activeTab) {
+      case 'due-soon':
+        return homework.filter(hw => {
+          const status = getSubmissionStatus(hw)
+          return status === 'not-started' && isDueSoon(hw.dueDate)
+        })
+      case 'pending-review':
+        return homework.filter(hw => {
+          const status = getSubmissionStatus(hw)
+          return status === 'submitted' || status === 'late'
+        })
+      case 'graded':
+        return homework.filter(hw => getSubmissionStatus(hw) === 'graded')
+      default:
+        return homework
+    }
+  }
+
+  const filteredHomework = filterHomework()
+
+  // Calculate stats
+  const totalSubmitted = homework.filter(hw => hw.submissions && hw.submissions.length > 0).length
+  const totalHomework = homework.length
+  const complianceRate = totalHomework > 0 ? ((totalSubmitted / totalHomework) * 100).toFixed(1) : 0
+  
+  const dueSoonCount = homework.filter(hw => {
+    const status = getSubmissionStatus(hw)
+    return status === 'not-started' && isDueSoon(hw.dueDate)
+  }).length
+
+  const pendingReviewCount = homework.filter(hw => {
+    const status = getSubmissionStatus(hw)
+    return status === 'submitted' || status === 'late'
+  }).length
+
+  const gradedCount = homework.filter(hw => getSubmissionStatus(hw) === 'graded').length
+
+  // Calculate average score from graded homework
+  const gradedHomework = homework.filter(hw => {
+    const status = getSubmissionStatus(hw)
+    return status === 'graded' && hw.submissions[0]?.marksObtained !== null
+  })
+  
+  const averageScore = gradedHomework.length > 0
+    ? (gradedHomework.reduce((sum, hw) => {
+        const submission = hw.submissions[0]
+        return sum + ((submission.marksObtained / hw.totalMarks) * 10)
+      }, 0) / gradedHomework.length).toFixed(1)
+    : 'N/A'
 
   return (
     <div>
@@ -59,7 +144,15 @@ export default function HomeworkAssignments() {
       <div className="flex items-start justify-between flex-wrap gap-12 mb-24">
         <div>
           <h1 className="page-title">Coursework, Homework & Daily Submissions</h1>
-          <p className="page-subtitle">Track daily homework tasks, project deadlines, submission statuses, reporting feedback, and plagiarism reports for <strong>Aarav Sharma (Grade 10–B)</strong>.</p>
+          <p className="page-subtitle">
+            Track daily homework tasks, project deadlines, submission statuses, and feedback for{' '}
+            <strong>
+              {selectedStudent 
+                ? `${selectedStudent.name} (Grade ${selectedStudent.grade}–${selectedStudent.section})`
+                : 'your child'
+              }
+            </strong>.
+          </p>
         </div>
         <div className="flex gap-10">
           <button className="btn btn-secondary btn-sm">● Sync Google Classroom</button>
@@ -70,27 +163,57 @@ export default function HomeworkAssignments() {
       {/* Top Stats */}
       <div className="grid grid-4 mb-20">
         <div className="stat-card" style={{ borderTop: '3px solid var(--primary)' }}>
-          <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}><CheckCircle size={13} style={{ color: 'var(--primary)' }} />SUBMISSION COMPLIANCE</div>
-          <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--primary)' }}>98.2%</div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>54 of 55 on schedule</div>
-          <div className="progress-bar"><div className="progress-fill green" style={{ width: '98%' }}></div></div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Top 5%</div>
+          <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <CheckCircle size={13} style={{ color: 'var(--primary)' }} />SUBMISSION COMPLIANCE
+          </div>
+          <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--primary)' }}>
+            {loading ? '...' : `${complianceRate}%`}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+            {totalSubmitted} of {totalHomework} submitted
+          </div>
+          <div className="progress-bar">
+            <div className="progress-fill green" style={{ width: `${complianceRate}%` }}></div>
+          </div>
+          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+            {complianceRate >= 90 ? 'Excellent!' : complianceRate >= 70 ? 'Good' : 'Needs attention'}
+          </div>
         </div>
         <div className="stat-card" style={{ borderTop: '3px solid var(--red)' }}>
-          <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}><AlertCircle size={13} style={{ color: 'var(--red)' }} />IMMEDIATE ATTENTION <span className="tag tag-orange" style={{ fontSize: 9, marginLeft: 4 }}>Tonight</span></div>
-          <div style={{ fontSize: 30, fontWeight: 800, color: 'var(--red)' }}>2 Tasks</div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>⚠ Awaiting parent countersign</div>
+          <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <AlertCircle size={13} style={{ color: 'var(--red)' }} />IMMEDIATE ATTENTION{' '}
+            {dueSoonCount > 0 && <span className="tag tag-orange" style={{ fontSize: 9, marginLeft: 4 }}>Urgent</span>}
+          </div>
+          <div style={{ fontSize: 30, fontWeight: 800, color: dueSoonCount > 0 ? 'var(--red)' : 'var(--primary)' }}>
+            {loading ? '...' : `${dueSoonCount} Task${dueSoonCount !== 1 ? 's' : ''}`}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+            {dueSoonCount > 0 ? '⚠ Due within 48 hours' : '✓ All caught up!'}
+          </div>
         </div>
         <div className="stat-card" style={{ borderTop: '3px solid #3b82f6' }}>
-          <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}><BookOpen size={13} style={{ color: '#3b82f6' }} />COURSEWORK QUALITY</div>
-          <div style={{ fontSize: 28, fontWeight: 800, color: '#3b82f6' }}>9.4</div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>/10 GPA</div>
-          <div style={{ fontSize: 11.5, color: '#22c55e', marginTop: 4 }}>▲ 0.3 from Term I baseline</div>
+          <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <BookOpen size={13} style={{ color: '#3b82f6' }} />COURSEWORK QUALITY
+          </div>
+          <div style={{ fontSize: 28, fontWeight: 800, color: '#3b82f6' }}>
+            {loading ? '...' : averageScore}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>/10 Average</div>
+          <div style={{ fontSize: 11.5, color: gradedCount > 0 ? '#22c55e' : 'var(--text-muted)', marginTop: 4 }}>
+            {gradedCount > 0 ? `Based on ${gradedCount} graded assignments` : 'No graded work yet'}
+          </div>
         </div>
         <div className="stat-card" style={{ borderTop: '3px solid var(--primary)' }}>
-          <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Clock size={13} style={{ color: 'var(--primary)' }} />EVENING LOAD <span className="tag tag-orange" style={{ fontSize: 9, marginLeft: 4 }}>Moderate</span></div>
-          <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--primary)' }}>1h 45m</div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Well within ICSE guidelines ✓</div>
+          <div className="stat-label" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <Clock size={13} style={{ color: 'var(--primary)' }} />PENDING REVIEW{' '}
+            {pendingReviewCount > 0 && <span className="tag tag-blue" style={{ fontSize: 9, marginLeft: 4 }}>Waiting</span>}
+          </div>
+          <div style={{ fontSize: 28, fontWeight: 800, color: 'var(--primary)' }}>
+            {loading ? '...' : pendingReviewCount}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+            {pendingReviewCount > 0 ? 'Awaiting teacher evaluation' : 'No pending submissions'}
+          </div>
         </div>
       </div>
 
@@ -100,120 +223,249 @@ export default function HomeworkAssignments() {
           <div className="card-header">
             <div className="card-title">Assignments Board</div>
             <div className="chip-tabs">
-              {['Due Soon (2)', 'Pending Review (3)', 'Graded (18)'].map(t => (
-                <span key={t} className={`chip-tab ${activeTab === t ? 'active' : ''}`} onClick={() => setActiveTab(t)} style={{ fontSize: 11 }}>{t}</span>
+              {[
+                { key: 'due-soon', label: `Due Soon (${dueSoonCount})` },
+                { key: 'pending-review', label: `Pending Review (${pendingReviewCount})` },
+                { key: 'graded', label: `Graded (${gradedCount})` }
+              ].map(t => (
+                <span 
+                  key={t.key} 
+                  className={`chip-tab ${activeTab === t.key ? 'active' : ''}`} 
+                  onClick={() => setActiveTab(t.key)} 
+                  style={{ fontSize: 11, cursor: 'pointer' }}
+                >
+                  {t.label}
+                </span>
               ))}
             </div>
           </div>
           <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {assignments.map((a, i) => (
-              <div key={i} style={{ border: `1.5px solid ${a.status === 'urgent' ? '#fed7aa' : a.status === 'ready' ? '#bbf7d0' : 'var(--border)'}`, borderRadius: 10, padding: 14, background: a.status === 'urgent' ? '#fff7ed' : a.status === 'ready' ? 'var(--primary-lighter)' : 'var(--border-light)' }}>
-                <div className="flex items-center gap-8 mb-6">
-                  {a.status === 'urgent' && <span className="tag tag-orange" style={{ fontSize: 10 }}>⏱ {a.dueLabel}</span>}
-                  {a.status === 'ready' && <span className="tag tag-blue" style={{ fontSize: 10 }}>● {a.dueLabel}</span>}
-                  {a.status === 'not-started' && <span className="tag tag-gray" style={{ fontSize: 10 }}>● {a.dueLabel}</span>}
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>{a.subject}{a.chapter && ` • ${a.chapter}`}</span>
-                </div>
-                {a.turnitin && (
-                  <div style={{ marginBottom: 4 }}>
-                    <span className={`tag ${a.turnitin.includes('Clean') ? 'tag-green' : 'tag-blue'}`} style={{ fontSize: 10 }}>
-                      {a.turnitin.includes('Clean') ? '🔍 Turnitin ' : '✓ '}  {a.turnitin}
-                    </span>
-                  </div>
-                )}
-                {a.status === 'not-started' && <div className="tag tag-gray" style={{ fontSize: 10, marginBottom: 4 }}>Not Started</div>}
-                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>{a.title}</div>
-                <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 8 }}>Assigned by {a.teacher} • {a.details}</div>
-                {a.progress > 0 && (
-                  <div style={{ marginBottom: 10 }}>
-                    <div className="progress-bar">
-                      <div className="progress-fill" style={{ width: `${(a.progress / a.total) * 100}%`, background: a.color }}></div>
-                    </div>
-                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 3 }}>● {a.progress} of {a.total} Problems Completed</div>
-                  </div>
-                )}
-                <div className="flex gap-8">
-                  <button className="btn btn-secondary btn-xs">{a.action1}</button>
-                  <button className={`btn ${a.status === 'urgent' ? 'btn-primary' : 'btn-secondary'} btn-xs`}>{a.action2}</button>
-                </div>
+            {loading ? (
+              <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>
+                Loading homework...
               </div>
-            ))}
+            ) : error ? (
+              <div style={{ padding: 40, textAlign: 'center', color: 'var(--red)' }}>
+                Error: {error}
+              </div>
+            ) : filteredHomework.length === 0 ? (
+              <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>
+                {activeTab === 'due-soon' && 'No homework due soon. Great job staying ahead!'}
+                {activeTab === 'pending-review' && 'No submissions awaiting review.'}
+                {activeTab === 'graded' && 'No graded homework yet.'}
+              </div>
+            ) : (
+              filteredHomework.map((hw, i) => {
+                const status = getSubmissionStatus(hw)
+                const submission = hw.submissions && hw.submissions[0]
+                const overdue = isOverdue(hw.dueDate) && status === 'not-started'
+                
+                // Determine card styling based on status
+                let borderColor = 'var(--border)'
+                let backgroundColor = 'var(--border-light)'
+                let urgent = false
+
+                if (overdue || status === 'late') {
+                  borderColor = '#fecaca'
+                  backgroundColor = '#fef2f2'
+                  urgent = true
+                } else if (isDueSoon(hw.dueDate) && status === 'not-started') {
+                  borderColor = '#fed7aa'
+                  backgroundColor = '#fff7ed'
+                  urgent = true
+                } else if (status === 'submitted') {
+                  borderColor = '#bbf7d0'
+                  backgroundColor = 'var(--primary-lighter)'
+                } else if (status === 'graded') {
+                  borderColor = '#bfdbfe'
+                  backgroundColor = '#eff6ff'
+                }
+
+                return (
+                  <div 
+                    key={hw.id} 
+                    style={{ 
+                      border: `1.5px solid ${borderColor}`, 
+                      borderRadius: 10, 
+                      padding: 14, 
+                      background: backgroundColor 
+                    }}
+                  >
+                    <div className="flex items-center gap-8 mb-6">
+                      {urgent && (
+                        <span className={`tag ${overdue ? 'tag-red' : 'tag-orange'}`} style={{ fontSize: 10 }}>
+                          {overdue ? '⚠ OVERDUE' : '⏱ ' + formatDueDate(hw.dueDate)}
+                        </span>
+                      )}
+                      {status === 'submitted' && (
+                        <span className="tag tag-blue" style={{ fontSize: 10 }}>
+                          ● Submitted - Awaiting Review
+                        </span>
+                      )}
+                      {status === 'graded' && (
+                        <span className="tag tag-green" style={{ fontSize: 10 }}>
+                          ✓ Graded
+                        </span>
+                      )}
+                      {!urgent && status === 'not-started' && (
+                        <span className="tag tag-gray" style={{ fontSize: 10 }}>
+                          ● {formatDueDate(hw.dueDate)}
+                        </span>
+                      )}
+                      <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
+                        {hw.subject?.name || 'Subject'} • {hw.class?.name || `Grade ${hw.class?.grade}-${hw.class?.section}`}
+                      </span>
+                    </div>
+
+                    <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
+                      {hw.title}
+                    </div>
+                    
+                    <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 8 }}>
+                      {hw.description}
+                    </div>
+
+                    {/* Show submission info if exists */}
+                    {submission && (
+                      <div style={{ marginBottom: 10 }}>
+                        {submission.marksObtained !== null && (
+                          <div style={{ 
+                            padding: '8px 10px', 
+                            background: 'var(--white)', 
+                            borderRadius: 6, 
+                            marginBottom: 6,
+                            border: '1px solid var(--border)'
+                          }}>
+                            <div className="flex items-center justify-between">
+                              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Score</span>
+                              <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--primary)' }}>
+                                {submission.marksObtained}/{hw.totalMarks}
+                              </span>
+                            </div>
+                            {submission.feedback && (
+                              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4, fontStyle: 'italic' }}>
+                                "{submission.feedback}"
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                          Submitted {new Date(submission.submittedAt).toLocaleDateString()}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Show total marks for non-graded homework */}
+                    {!submission?.marksObtained && (
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
+                        Total Marks: {hw.totalMarks}
+                      </div>
+                    )}
+
+                    <div className="flex gap-8">
+                      <button className="btn btn-secondary btn-xs">View Details</button>
+                      {status === 'not-started' && (
+                        <button className="btn btn-primary btn-xs">Remind Student</button>
+                      )}
+                      {status === 'graded' && submission?.fileUrl && (
+                        <button className="btn btn-secondary btn-xs">
+                          <ExternalLink size={12} /> View Submission
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )
+              })
+            )}
           </div>
         </div>
 
         {/* Right Column */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Parent Homework Diary */}
+          {/* Quick Summary */}
           <div className="card">
             <div className="card-header">
               <div>
-                <div className="card-title">● Parent Homework Diary</div>
-                <div className="card-subtitle">ICSE regulations require nightly guardian verification confirming the student has spent focused quiet hours on academic revision.</div>
+                <div className="card-title">Homework Summary</div>
+                <div className="card-subtitle">Quick overview of current homework status</div>
               </div>
             </div>
             <div className="card-body" style={{ padding: '14px 16px' }}>
-              {diaryItems.map((d, i) => (
-                <div key={i} className="flex items-center justify-between" style={{ padding: '7px 0', borderBottom: '1px solid var(--border-light)' }}>
-                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>{d.label}</span>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--primary)' }}>{d.value}</span>
-                </div>
-              ))}
-              <div style={{ marginTop: 12, padding: '10px 12px', background: 'var(--primary-lighter)', borderRadius: 8 }}>
-                <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, cursor: 'pointer' }}>
-                  <input type="checkbox" defaultChecked style={{ marginTop: 2 }} />
-                  <span style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.4 }}>I verify that Aarav has completed or drafted all assigned coursework for October 24 without external/unapproved aids.</span>
-                </label>
+              <div className="flex items-center justify-between" style={{ padding: '7px 0', borderBottom: '1px solid var(--border-light)' }}>
+                <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Total Assignments:</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>{loading ? '...' : totalHomework}</span>
               </div>
-              <button className="btn btn-primary" style={{ width: '100%', justifyContent: 'center', marginTop: 12 }}>
-                Acknowledge Aarav's Tonight Workload
-              </button>
+              <div className="flex items-center justify-between" style={{ padding: '7px 0', borderBottom: '1px solid var(--border-light)' }}>
+                <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Submitted:</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--primary)' }}>{loading ? '...' : totalSubmitted}</span>
+              </div>
+              <div className="flex items-center justify-between" style={{ padding: '7px 0', borderBottom: '1px solid var(--border-light)' }}>
+                <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Due Soon:</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: dueSoonCount > 0 ? 'var(--red)' : 'var(--primary)' }}>
+                  {loading ? '...' : dueSoonCount}
+                </span>
+              </div>
+              <div className="flex items-center justify-between" style={{ padding: '7px 0' }}>
+                <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>Graded:</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--primary)' }}>{loading ? '...' : gradedCount}</span>
+              </div>
             </div>
           </div>
 
-          {/* Graded */}
+          {/* Recently Graded */}
           <div className="card">
             <div className="card-header">
-              <div className="card-title">Graded & Evaluated</div>
-              <button className="btn btn-secondary btn-xs">View All (18)</button>
+              <div className="card-title">Recently Graded</div>
+              {gradedCount > 3 && (
+                <button className="btn btn-secondary btn-xs" onClick={() => setActiveTab('graded')}>
+                  View All ({gradedCount})
+                </button>
+              )}
             </div>
             <div className="card-body" style={{ padding: '12px 16px' }}>
-              {graded.map((g, i) => (
-                <div key={i} style={{ padding: '10px 0', borderBottom: i < graded.length - 1 ? '1px solid var(--border-light)' : 'none' }}>
-                  <div className="flex items-center justify-between mb-4">
-                    <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-muted)' }}>{g.subject}</span>
-                    <span style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--primary)' }}>{g.score}</span>
-                  </div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>{g.item}</div>
-                  <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', fontStyle: 'italic', marginBottom: 4 }}>{g.remark}</div>
-                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{g.teacher} • {g.when}</div>
+              {loading ? (
+                <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)' }}>Loading...</div>
+              ) : gradedHomework.length === 0 ? (
+                <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)' }}>
+                  No graded homework yet
                 </div>
-              ))}
+              ) : (
+                gradedHomework.slice(0, 3).map((hw, i) => {
+                  const submission = hw.submissions[0]
+                  const percentage = ((submission.marksObtained / hw.totalMarks) * 100).toFixed(0)
+                  
+                  return (
+                    <div 
+                      key={hw.id} 
+                      style={{ 
+                        padding: '10px 0', 
+                        borderBottom: i < Math.min(gradedHomework.length, 3) - 1 ? '1px solid var(--border-light)' : 'none' 
+                      }}
+                    >
+                      <div className="flex items-center justify-between mb-4">
+                        <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-muted)' }}>
+                          {hw.subject?.name || 'SUBJECT'}
+                        </span>
+                        <span style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--primary)' }}>
+                          {submission.marksObtained}/{hw.totalMarks}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>
+                        {hw.title}
+                      </div>
+                      {submission.feedback && (
+                        <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', fontStyle: 'italic', marginBottom: 4 }}>
+                          "{submission.feedback}"
+                        </div>
+                      )}
+                      <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                        {hw.class?.name || `Grade ${hw.class?.grade}-${hw.class?.section}`} • {percentage}%
+                      </div>
+                    </div>
+                  )
+                })
+              )}
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Weekly Workload */}
-      <div className="card mb-16">
-        <div className="card-header">
-          <div>
-            <div className="card-title">Weekly Workload Distribution</div>
-            <div className="card-subtitle">Prevent academic fatigue and ensure balanced study hours</div>
-          </div>
-          <span className="tag tag-green" style={{ fontSize: 11 }}>Optimal Threshold: &lt; 2.5 hrs/day</span>
-        </div>
-        <div className="card-body">
-          <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
-            {workload.map((w, i) => (
-              <div key={i} style={{ flex: 1, textAlign: 'center' }}>
-                <div style={{ height: 80, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', marginBottom: 8 }}>
-                  <div style={{ width: '70%', height: `${w.pct}%`, background: w.today ? w.color : 'var(--primary)', borderRadius: '4px 4px 0 0', opacity: w.today ? 1 : 0.6 }}></div>
-                </div>
-                <div style={{ fontSize: 13, fontWeight: w.today ? 800 : 600, color: w.today ? 'var(--orange)' : 'var(--text-primary)' }}>{w.hours}h</div>
-                <div style={{ fontSize: 11, fontWeight: w.today ? 700 : 500, color: w.today ? 'var(--orange)' : 'var(--text-muted)', marginTop: 2 }}>{w.day}</div>
-                <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2 }}>{w.label}</div>
-              </div>
-            ))}
           </div>
         </div>
       </div>
@@ -222,9 +474,9 @@ export default function HomeworkAssignments() {
       <div style={{ background: 'var(--primary-lighter)', border: '1px solid #bbf7d0', borderRadius: 12, padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--primary)' }}>Need Academic Support?</div>
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Access {schoolName} Peer Tutoring Hub →</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Access {schoolName} resources and tutoring support</div>
         </div>
-        <button className="btn btn-primary btn-sm">Access Tutoring Hub</button>
+        <button className="btn btn-primary btn-sm">View Resources</button>
       </div>
     </div>
   )

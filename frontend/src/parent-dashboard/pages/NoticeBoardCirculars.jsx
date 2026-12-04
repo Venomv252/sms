@@ -1,10 +1,125 @@
-import React, { useState } from 'react'
-import { Download, Search, Eye, ChevronLeft, ChevronRight, Phone, AlertTriangle } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { Download, Search, Eye, ChevronLeft, ChevronRight, Phone, AlertTriangle, Bell } from 'lucide-react'
 import { useSchoolInfo } from '../../hooks/useSchoolInfo.js'
+import { useSelectedStudents } from '../ParentDashboardApp.jsx'
+import { apiGet } from '../../api.js'
 
 export default function NoticeBoardCirculars() {
   const [activePage, setActivePage] = useState(1)
+  const [activeCategory, setActiveCategory] = useState('all')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [notices, setNotices] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  
   const { schoolName, schoolEmailDomain } = useSchoolInfo()
+  const { selectedStudentIds, children } = useSelectedStudents()
+
+  const selectedStudent = children.find(child => selectedStudentIds.includes(child.id))
+
+  // Load notices data
+  useEffect(() => {
+    const loadNotices = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const response = await apiGet('/notices')
+        setNotices(response.data || [])
+      } catch (err) {
+        console.error('Error loading notices:', err)
+        setError(err.message || 'Failed to load notices')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadNotices()
+  }, [])
+
+  // Helper: Format date
+  const formatDate = (dateString) => {
+    const date = new Date(dateString)
+    const options = { 
+      year: 'numeric', 
+      month: 'short', 
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }
+    return date.toLocaleDateString('en-US', options)
+  }
+
+  // Helper: Get priority color
+  const getPriorityColor = (priority) => {
+    switch (priority?.toUpperCase()) {
+      case 'URGENT':
+      case 'HIGH':
+        return 'var(--red)'
+      case 'NORMAL':
+        return 'var(--primary)'
+      case 'LOW':
+        return '#9ca3af'
+      default:
+        return 'var(--primary)'
+    }
+  }
+
+  // Helper: Get category badge color
+  const getCategoryColor = (category) => {
+    switch (category?.toLowerCase()) {
+      case 'exam':
+      case 'academic':
+        return '#3b82f6'
+      case 'general':
+      case 'announcement':
+        return 'var(--primary)'
+      case 'event':
+        return '#8b5cf6'
+      case 'urgent':
+      case 'important':
+        return 'var(--red)'
+      case 'health':
+        return '#22c55e'
+      default:
+        return 'var(--primary)'
+    }
+  }
+
+  // Filter notices by category and search
+  const filteredNotices = notices.filter(notice => {
+    const categoryMatch = activeCategory === 'all' || 
+                          notice.category.toLowerCase() === activeCategory.toLowerCase()
+    
+    const searchMatch = searchQuery === '' ||
+                       notice.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                       notice.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                       notice.category.toLowerCase().includes(searchQuery.toLowerCase())
+    
+    return categoryMatch && searchMatch
+  })
+
+  // Get unique categories
+  const categories = ['all', ...new Set(notices.map(n => n.category.toLowerCase()))]
+  
+  // Calculate urgent notices count
+  const urgentCount = notices.filter(n => 
+    n.priority?.toUpperCase() === 'URGENT' || 
+    n.priority?.toUpperCase() === 'HIGH'
+  ).length
+
+  // Pagination
+  const itemsPerPage = 5
+  const totalPages = Math.ceil(filteredNotices.length / itemsPerPage)
+  const startIndex = (activePage - 1) * itemsPerPage
+  const paginatedNotices = filteredNotices.slice(startIndex, startIndex + itemsPerPage)
+
+  // Get parent names
+  const getParentNames = () => {
+    const user = JSON.parse(sessionStorage.getItem('sms_authenticated_user') || '{}')
+    return user.firstName && user.lastName 
+      ? `${user.firstName} ${user.lastName}`
+      : 'Guardian'
+  }
 
   const circulars = [
     {

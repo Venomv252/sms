@@ -1,53 +1,102 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { Download, ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
 import { useSchoolInfo } from '../../hooks/useSchoolInfo.js'
+import { useSelectedStudents } from '../ParentDashboardApp.jsx'
+import { apiGet } from '../../api.js'
 
-const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const activeDayIdx = 2 // Wednesday
+const daysOfWeek = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
+const dayLabels = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
-const timetable = {
-  Monday: [
-    { period: 'P1', subject: 'Mathematics (Adv.)', room: 'Room 234', time: '09:00–09:50 AM', teacher: 'Mr. Rajesh K. • Topic: Quadratic Polynomials & Checks', color: 'var(--primary)' },
-    { period: 'P2', subject: 'Chemistry Practical', room: 'Lab Session', time: '09:55–10:45 AM', teacher: 'Dr. David Bradley • Lab 210 • Organic Chemistry (Rings & Chains)', color: '#8b5cf6', tag: 'Lab Session' },
-    { period: 'P3', subject: 'English Literature', room: 'Room 204', time: '10:00–10:40 AM', teacher: 'Prof. Clara D\'Souza • Room 204 • Narrative Techniques (Julius Caesar)', color: '#3b82f6' },
-    { period: 'P4', subject: 'Computer Applications', room: 'CS Lab', time: '10:45–11:30 AM', teacher: 'Mr. Rajesh Sen & SOL Quarter', color: '#22c55e', tag: 'Elapsed Period', tagColor: 'tag-orange' },
-    { period: '', subject: 'Morning Nutrition Recess (25 mins)', room: '', time: '11:30–11:55 AM', teacher: '', isBreak: true },
-    { period: 'P5', subject: 'Lunch Break & Campus Recreation', room: '', time: '12:00–01:30 PM (60 mins)', teacher: '', isBreak: true },
-    { period: 'P6', subject: 'Social Sciences (History)', room: 'Room 204', time: '01:30–02:20 PM', teacher: 'Mrs. Lakshmi Dutt & Study Group', color: '#f97316' },
-    { period: 'P7', subject: 'Physical Education / Athletics', room: 'High Oval Track', time: '02:35–03:06 PM', teacher: 'Coach Rawat • Track Sprinting Drills & school relay', color: '#ec4899' },
-    { period: 'P8', subject: 'Remedial Support & Robotics Club', room: 'Integration Studio', time: '03:00–03:30 PM', teacher: 'Faculty Coordinator • Problem-solving & Active Integration', color: '#6366f1' },
-  ]
+// Get current day index (0-6)
+const getCurrentDayIndex = () => {
+  const today = new Date().getDay() // 0 = Sunday, 1 = Monday, etc.
+  return today === 0 ? 6 : today - 1 // Convert to our format: 0 = Monday, 6 = Sunday
 }
-
-const calEvents = {
-  26: [{ label: 'Head/The Th.', color: '#22c55e' }],
-  27: [{ label: 'Trimmer Table', color: '#f97316' }],
-  28: [{ label: 'Tests PTMs', color: '#3b82f6' }],
-  1: [{ label: 'Grad Cycle...', color: 'var(--primary)' }],
-  2: [{ label: 'Parent Focus...', color: '#8b5cf6' }],
-  4: [{ label: 'Mock Test T&E', color: '#f97316' }],
-  5: [{ label: 'Mock Test T&L', color: '#f97316' }],
-  12: [{ label: 'Regular Class', color: 'var(--primary)' }],
-  16: [{ label: 'Parent Focus...', color: '#ec4899' }],
-  19: [{ label: 'Mock Tests T&...', color: '#f97316' }],
-  22: [{ label: 'Semester Meet', color: '#3b82f6' }],
-  25: [{ label: 'Scheduled Hol.', color: '#9ca3af' }],
-  26: [{ label: 'Pre-Board S...', color: 'var(--primary)' }],
-}
-
-const bellSchedule = [
-  { label: 'Opens Gate & Campus Access', time: '07:10 – 08:00 AM', color: 'var(--primary)' },
-  { label: 'Homeroom Assembly & Reg.', time: '07:45 – 08:00 AM', color: '#3b82f6' },
-  { label: 'First Warning Bell', time: '08:45 AM', color: '#f97316' },
-  { label: 'Morning Academic Block', time: '08:00 – 11:36 AM', color: 'var(--primary)' },
-  { label: 'Social Cafeteria / Lunch', time: '11:40 AM – 01:00 PM', color: '#22c55e' },
-  { label: 'Post-Lunch Academic Block', time: '01:35 – 03:00 PM', color: '#8b5cf6' },
-  { label: 'Final Dismissal & Departure', time: '03:10 PM', color: '#f97316' },
-]
 
 export default function TimetableCalendar() {
-  const { schoolEmailDomain } = useSchoolInfo()
-  const [activeDay, setActiveDay] = useState(activeDayIdx)
+  const { schoolEmailDomain, schoolName } = useSchoolInfo()
+  const { selectedStudentIds, children } = useSelectedStudents()
+  const [schedules, setSchedules] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [activeDay, setActiveDay] = useState(getCurrentDayIndex())
+
+  const selectedStudent = children.find(child => selectedStudentIds.includes(child.id))
+
+  // Load schedules data
+  useEffect(() => {
+    const loadSchedules = async () => {
+      setLoading(true)
+      setError(null)
+      try {
+        const response = await apiGet('/schedules')
+        setSchedules(response.data || [])
+      } catch (err) {
+        console.error('Error loading schedules:', err)
+        setError(err.message || 'Failed to load schedules')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadSchedules()
+  }, [])
+
+  // Group schedules by day of week
+  const schedulesByDay = schedules.reduce((acc, schedule) => {
+    const day = schedule.dayOfWeek
+    if (!acc[day]) {
+      acc[day] = []
+    }
+    acc[day].push(schedule)
+    return acc
+  }, {})
+
+  // Sort schedules by period for each day
+  Object.keys(schedulesByDay).forEach(day => {
+    schedulesByDay[day].sort((a, b) => a.period - b.period)
+  })
+
+  // Get schedules for active day
+  const activeDaySchedules = schedulesByDay[daysOfWeek[activeDay]] || []
+
+  // Helper: Format time from "HH:mm" to "HH:mm AM/PM"
+  const formatTime = (time) => {
+    if (!time) return ''
+    const [hours, minutes] = time.split(':')
+    const hour = parseInt(hours)
+    const ampm = hour >= 12 ? 'PM' : 'AM'
+    const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour
+    return `${displayHour}:${minutes} ${ampm}`
+  }
+
+  // Helper: Get teacher name
+  const getTeacherName = (schedule) => {
+    if (!schedule.class?.teacher?.user) return 'Teacher'
+    const { firstName, lastName } = schedule.class.teacher.user
+    return `${firstName} ${lastName}`
+  }
+
+  // Helper: Get subject color (hash-based)
+  const getSubjectColor = (subjectName) => {
+    const colors = [
+      'var(--primary)',
+      '#3b82f6',
+      '#8b5cf6',
+      '#ec4899',
+      '#f97316',
+      '#22c55e',
+      '#6366f1'
+    ]
+    if (!subjectName) return colors[0]
+    const hash = subjectName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0)
+    return colors[hash % colors.length]
+  }
+
+  // Calculate statistics
+  const totalPeriods = schedules.length
+  const uniqueSubjects = [...new Set(schedules.map(s => s.class?.subject?.id))].length
+  const uniqueDays = [...new Set(schedules.map(s => s.dayOfWeek))].length
 
   return (
     <div>
@@ -59,7 +108,12 @@ export default function TimetableCalendar() {
       <div className="flex items-start justify-between flex-wrap gap-12 mb-24">
         <div>
           <h1 className="page-title">Academic Schedule & Calendar</h1>
-          <p className="page-subtitle">Class 10-B Master Routine, Institutional Key Dates, and Bell Schedules</p>
+          <p className="page-subtitle">
+            {selectedStudent 
+              ? `Class ${selectedStudent.grade}-${selectedStudent.section} Timetable for ${selectedStudent.name}`
+              : 'Class Schedule and Academic Calendar'
+            }
+          </p>
         </div>
         <div className="flex gap-10">
           <button className="btn btn-secondary btn-sm"><Calendar size={14} /> Sync iCal / Google</button>
@@ -67,222 +121,281 @@ export default function TimetableCalendar() {
         </div>
       </div>
 
-      {/* Academic Year Progress */}
-      <div className="card mb-20">
-        <div className="card-body" style={{ padding: '16px 20px' }}>
-          <div className="flex items-center justify-between flex-wrap gap-12 mb-14">
-            <div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 4 }}>ACADEMIC YEAR</div>
-              <div style={{ fontSize: 17, fontWeight: 800 }}>Academic Year 2024–25 <span className="tag tag-green" style={{ fontSize: 11 }}>● Term II in Progress</span></div>
-              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 2 }}>Week 18 • 42 Instructions Days Remaining</div>
+      {/* Quick Stats */}
+      {!loading && schedules.length > 0 && (
+        <div className="grid grid-4 mb-20">
+          {[
+            { label: 'TOTAL PERIODS', value: totalPeriods, sub: 'Per week', color: 'var(--primary)' },
+            { label: 'SUBJECTS', value: uniqueSubjects, sub: 'Different subjects', color: '#3b82f6' },
+            { label: 'SCHOOL DAYS', value: uniqueDays, sub: 'Days per week', color: '#22c55e' },
+            { label: 'TODAY', value: dayLabels[activeDay], sub: getCurrentDayIndex() === activeDay ? 'Current day' : 'Selected', color: '#8b5cf6' },
+          ].map((s, i) => (
+            <div key={i} className="stat-card" style={{ borderTop: `3px solid ${s.color}`, textAlign: 'center' }}>
+              <div className="stat-label" style={{ justifyContent: 'center' }}>{s.label}</div>
+              <div style={{ fontSize: 32, fontWeight: 900, color: s.color }}>{s.value}</div>
+              <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{s.sub}</div>
             </div>
-            <div style={{ minWidth: 140 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Term Progress</span>
-                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--primary)' }}>75% Complete</span>
-              </div>
-              <div className="progress-bar" style={{ height: 8 }}>
-                <div className="progress-fill green" style={{ width: '75%' }}></div>
-              </div>
-            </div>
-          </div>
-          <div className="grid grid-3" style={{ gap: 12 }}>
-            {[
-              { date: 'Mar 1–4', label: 'PRE-BOARDS', desc: 'Pre-Board Study Leave', color: '#fef9c3', textColor: '#a16207', tag: 'Mar 1–4' },
-              { date: 'Mar 14', label: 'GAZETTED BREAK', desc: 'Mid-Festival Reviews, Non-Academic Break', color: '#fff7ed', textColor: '#c2410c', tag: 'Mar 14' },
-              { date: 'Mar 20+', label: 'BOARD EXAMS', desc: 'Final AISSCE Board Exams', color: 'var(--accent-light)', textColor: 'var(--primary)', tag: 'Starts Mar 20' },
-            ].map((e, i) => (
-              <div key={i} style={{ background: e.color, border: `1px solid ${e.textColor}30`, borderRadius: 10, padding: '12px 14px' }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: e.textColor, textTransform: 'uppercase', marginBottom: 4 }}>{e.label}</div>
-                <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)', marginBottom: 2 }}>{e.desc}</div>
-                <span className="tag" style={{ background: e.color, color: e.textColor, border: `1px solid ${e.textColor}40`, fontSize: 10 }}>{e.tag}</span>
-              </div>
-            ))}
-          </div>
+          ))}
         </div>
-      </div>
+      )}
 
       <div className="two-col mb-20">
         {/* Weekly Interactive Timetable */}
         <div className="card">
           <div className="card-header">
             <div>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 2 }}>SECTION ROUTINE</div>
+              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 2 }}>CLASS SCHEDULE</div>
               <div className="card-title">Weekly Interactive Timetable</div>
-              <div className="card-subtitle">Aarav Sharma • Class 10-B  • Room 201</div>
+              <div className="card-subtitle">
+                {selectedStudent 
+                  ? `${selectedStudent.name} • Class ${selectedStudent.grade}-${selectedStudent.section}`
+                  : 'Student Schedule'
+                }
+              </div>
             </div>
           </div>
           <div className="card-body" style={{ padding: 0 }}>
             {/* Day selector tabs */}
             <div className="scroll-x" style={{ padding: '12px 16px', borderBottom: '1px solid var(--border)', display: 'flex', gap: 6 }}>
-              {days.map((d, i) => (
-                <button key={i} className={`chip-tab ${activeDay === i ? 'active' : ''}`} onClick={() => setActiveDay(i)} style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-                  {d} {i === activeDayIdx ? '(Today)' : ''}
-                </button>
-              ))}
-            </div>
-            <div style={{ padding: '12px 16px' }}>
-              {(timetable.Monday || []).map((cls, i) => {
-                if (cls.isBreak) {
-                  return (
-                    <div key={i} style={{ padding: '8px 12px', background: 'var(--border-light)', borderRadius: 8, margin: '6px 0', fontSize: 12.5, color: 'var(--text-muted)', display: 'flex', justifyContent: 'space-between' }}>
-                      <span>{cls.subject}</span>
-                      <span style={{ fontWeight: 600 }}>{cls.time}</span>
-                    </div>
-                  )
-                }
+              {dayLabels.map((d, i) => {
+                const hasSchedule = schedulesByDay[daysOfWeek[i]]?.length > 0
                 return (
-                  <div key={i} style={{ display: 'flex', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--border-light)', alignItems: 'flex-start' }}>
-                    <div style={{ width: 28, height: 28, borderRadius: '50%', background: cls.color + '20', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, color: cls.color, flexShrink: 0, marginTop: 2 }}>
-                      {cls.period}
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="flex items-center gap-8 mb-2">
-                        <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)' }}>{cls.subject}</div>
-                        {cls.tag && <span className={`tag ${cls.tagColor || 'tag-green'}`} style={{ fontSize: 10 }}>{cls.tag}</span>}
-                      </div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{cls.teacher}</div>
-                    </div>
-                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: cls.color }}>{cls.time.split('–')[0]}</div>
-                      {cls.room && <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{cls.room}</div>}
-                    </div>
-                  </div>
+                  <button 
+                    key={i} 
+                    className={`chip-tab ${activeDay === i ? 'active' : ''}`} 
+                    onClick={() => setActiveDay(i)} 
+                    style={{ 
+                      fontSize: 12, 
+                      whiteSpace: 'nowrap',
+                      opacity: !loading && !hasSchedule ? 0.5 : 1
+                    }}
+                  >
+                    {d} {i === getCurrentDayIndex() ? '(Today)' : ''}
+                  </button>
                 )
               })}
             </div>
-            <div style={{ padding: '10px 16px', background: 'var(--border-light)', margin: '10px 16px', borderRadius: 8, fontSize: 12, color: 'var(--text-muted)' }}>
-              DAILY CAMPUS NOTE • Lab Safety Gear: Students scheduled for Chem Lab 2 must wear compliant with lab facilities next instruction and ongoing training Process 5.
+
+            <div style={{ padding: '12px 16px' }}>
+              {loading ? (
+                <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>
+                  Loading timetable...
+                </div>
+              ) : error ? (
+                <div style={{ padding: 40, textAlign: 'center', color: 'var(--red)' }}>
+                  Error: {error}
+                </div>
+              ) : activeDaySchedules.length === 0 ? (
+                <div style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>
+                  No classes scheduled for {dayLabels[activeDay]}
+                </div>
+              ) : (
+                activeDaySchedules.map((schedule, i) => {
+                  const subjectName = schedule.class?.subject?.name || 'Subject'
+                  const subjectCode = schedule.class?.subject?.code
+                  const teacherName = getTeacherName(schedule)
+                  const color = getSubjectColor(subjectName)
+                  const className = schedule.class?.name || `Grade ${schedule.class?.grade}-${schedule.class?.section}`
+                  
+                  return (
+                    <div 
+                      key={schedule.id} 
+                      style={{ 
+                        display: 'flex', 
+                        gap: 12, 
+                        padding: '10px 0', 
+                        borderBottom: i < activeDaySchedules.length - 1 ? '1px solid var(--border-light)' : 'none',
+                        alignItems: 'flex-start' 
+                      }}
+                    >
+                      <div style={{ 
+                        width: 32, 
+                        height: 32, 
+                        borderRadius: '50%', 
+                        background: color + '20', 
+                        display: 'flex', 
+                        alignItems: 'center', 
+                        justifyContent: 'center', 
+                        fontSize: 11, 
+                        fontWeight: 700, 
+                        color: color, 
+                        flexShrink: 0, 
+                        marginTop: 2 
+                      }}>
+                        P{schedule.period}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div className="flex items-center gap-8 mb-2">
+                          <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)' }}>
+                            {subjectName}
+                          </div>
+                          {subjectCode && (
+                            <span className="tag tag-gray" style={{ fontSize: 10 }}>
+                              {subjectCode}
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                          {teacherName} • {className}
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: color }}>
+                          {formatTime(schedule.startTime)}
+                        </div>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {schedule.room || 'No room'}
+                        </div>
+                        <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2 }}>
+                          {schedule.endTime && `${formatTime(schedule.endTime)}`}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })
+              )}
             </div>
+
+            {!loading && activeDaySchedules.length > 0 && (
+              <div style={{ padding: '10px 16px', background: 'var(--border-light)', margin: '10px 16px', borderRadius: 8, fontSize: 12, color: 'var(--text-muted)' }}>
+                📚 Daily Note: Ensure all required materials are ready before class. Check homework assignments on the Homework page.
+              </div>
+            )}
           </div>
         </div>
 
         {/* Right Column */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {/* Bell Schedule */}
+          {/* Week Overview */}
           <div className="card">
             <div className="card-header">
               <div>
-                <div className="card-title">Bell Schedule</div>
-                <div className="card-subtitle">School Standard, Room-Trained</div>
+                <div className="card-title">Week Overview</div>
+                <div className="card-subtitle">Classes by day</div>
               </div>
             </div>
             <div className="card-body" style={{ padding: '12px 16px' }}>
-              {bellSchedule.map((b, i) => (
-                <div key={i} className="flex items-center gap-10" style={{ padding: '7px 0', borderBottom: i < bellSchedule.length - 1 ? '1px solid var(--border-light)' : 'none' }}>
-                  <div style={{ width: 8, height: 8, borderRadius: '50%', background: b.color, flexShrink: 0 }}></div>
-                  <div className="flex-1">
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{b.label}</div>
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 500, whiteSpace: 'nowrap' }}>{b.time}</div>
-                </div>
-              ))}
-              <div style={{ marginTop: 14, padding: '10px 12px', background: 'var(--border-light)', borderRadius: 8, fontSize: 12, color: 'var(--text-muted)' }}>
-                On Exam Day May 20: Library Seating activities could be given as any study period at any 2 sessions for classrooms periods.
-              </div>
+              {loading ? (
+                <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)' }}>Loading...</div>
+              ) : (
+                dayLabels.map((day, i) => {
+                  const daySchedules = schedulesByDay[daysOfWeek[i]] || []
+                  const isToday = i === getCurrentDayIndex()
+                  
+                  return (
+                    <div 
+                      key={i} 
+                      className="flex items-center gap-10" 
+                      style={{ 
+                        padding: '7px 0', 
+                        borderBottom: i < dayLabels.length - 1 ? '1px solid var(--border-light)' : 'none',
+                        background: isToday ? 'var(--primary-lighter)' : 'transparent',
+                        marginLeft: -8,
+                        marginRight: -8,
+                        paddingLeft: 8,
+                        paddingRight: 8,
+                        borderRadius: 4
+                      }}
+                    >
+                      <div style={{ 
+                        width: 8, 
+                        height: 8, 
+                        borderRadius: '50%', 
+                        background: daySchedules.length > 0 ? 'var(--primary)' : 'var(--border)',
+                        flexShrink: 0 
+                      }}></div>
+                      <div className="flex-1">
+                        <div style={{ 
+                          fontSize: 13, 
+                          fontWeight: isToday ? 700 : 600, 
+                          color: 'var(--text-primary)' 
+                        }}>
+                          {day} {isToday && '(Today)'}
+                        </div>
+                      </div>
+                      <div style={{ 
+                        fontSize: 12, 
+                        color: 'var(--text-muted)', 
+                        fontWeight: 500, 
+                        whiteSpace: 'nowrap' 
+                      }}>
+                        {daySchedules.length} {daySchedules.length === 1 ? 'period' : 'periods'}
+                      </div>
+                    </div>
+                  )
+                })
+              )}
             </div>
           </div>
 
-          {/* Today's Uniform */}
+          {/* Subject List */}
           <div className="card">
             <div className="card-header">
-              <div className="card-title">Today's Uniform</div>
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Wednesday</span>
+              <div className="card-title">Your Subjects</div>
             </div>
-            <div className="card-body" style={{ padding: '14px 16px' }}>
-              <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>Mid-Week Formal Attire</div>
-              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 10 }}>Forest green blazer, formal trousers/navy skirt, white shirt with tie, and polished black shoes. Sports shoes allowed only on sports days.</div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <div style={{ width: 40, height: 50, background: '#166534', borderRadius: 6 }}></div>
-                <div style={{ width: 40, height: 50, background: '#1a2e1a', borderRadius: 6 }}></div>
-                <div style={{ width: 40, height: 50, background: '#f0f0f0', borderRadius: 6 }}></div>
-              </div>
-              <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-muted)' }}>Next Uniform Change: Thursday (PE backfield)</div>
+            <div className="card-body" style={{ padding: '12px 16px' }}>
+              {loading ? (
+                <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)' }}>Loading...</div>
+              ) : (
+                [...new Set(schedules.map(s => s.class?.subject?.id))]
+                  .map(subjectId => {
+                    const schedule = schedules.find(s => s.class?.subject?.id === subjectId)
+                    const subject = schedule?.class?.subject
+                    const teacher = getTeacherName(schedule)
+                    const color = getSubjectColor(subject?.name)
+                    
+                    if (!subject) return null
+                    
+                    return (
+                      <div 
+                        key={subjectId} 
+                        style={{ 
+                          marginBottom: 12, 
+                          paddingBottom: 12, 
+                          borderBottom: '1px solid var(--border-light)' 
+                        }}
+                      >
+                        <div className="flex items-center gap-8 mb-2">
+                          <div style={{ 
+                            width: 10, 
+                            height: 10, 
+                            borderRadius: '50%', 
+                            background: color,
+                            flexShrink: 0
+                          }}></div>
+                          <div style={{ fontWeight: 600, fontSize: 13, color: 'var(--text-primary)' }}>
+                            {subject.name}
+                          </div>
+                          {subject.code && (
+                            <span className="tag tag-gray" style={{ fontSize: 9 }}>
+                              {subject.code}
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 18 }}>
+                          {teacher}
+                        </div>
+                      </div>
+                    )
+                  })
+                  .filter(Boolean)
+              )}
             </div>
           </div>
 
-          {/* Dean of Studies */}
+          {/* School Contact */}
           <div className="card">
             <div className="card-header">
-              <div className="card-title">Dean of Studies Office</div>
+              <div className="card-title">School Contact</div>
             </div>
             <div className="card-body" style={{ padding: '14px 16px', fontSize: 13, color: 'var(--text-secondary)' }}>
-              coord{schoolEmailDomain} →
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Institutional Calendar */}
-      <div className="card">
-        <div className="card-header">
-          <div>
-            <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 2 }}>INSTITUTIONAL SCHEDULE</div>
-            <div className="card-title">Institutional Academic Calendar (Term II)</div>
-            <div className="card-subtitle">Critical class schedules, assessment cycles, and community events for February & March 2025</div>
-          </div>
-          <div className="flex gap-8">
-            <button className="btn btn-secondary btn-xs"><ChevronLeft size={12} /></button>
-            <span style={{ fontSize: 13.5, fontWeight: 600 }}>February – March 2025</span>
-            <button className="btn btn-secondary btn-xs"><ChevronRight size={12} /></button>
-            <button className="btn btn-secondary btn-xs">Month</button>
-            <button className="btn btn-secondary btn-xs">Agenda</button>
-          </div>
-        </div>
-        <div className="card-body">
-          {/* Legend */}
-          <div className="flex gap-12 mb-16 flex-wrap">
-            {[
-              { color: 'var(--red)', label: '● Exam Cycles & Assessments' },
-              { color: '#9ca3af', label: '● School Holidays & Breaks' },
-              { color: '#3b82f6', label: '● Sports & Cultural Events' },
-              { color: '#ec4899', label: '● PTMs & Council Assemblies' },
-            ].map((l, i) => (
-              <div key={i} className="flex items-center gap-6">
-                <div style={{ width: 8, height: 8, borderRadius: '50%', background: l.color }}></div>
-                <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 600 }}>{l.label}</span>
+              <div style={{ marginBottom: 8 }}>
+                <strong>{schoolName}</strong>
               </div>
-            ))}
-          </div>
-
-          {/* Calendar Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 2 }}>
-            {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map(d => (
-              <div key={d} style={{ textAlign: 'center', padding: '6px 0', fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', borderBottom: '1px solid var(--border)' }}>{d}</div>
-            ))}
-            {/* February calendar days - starting Wed */}
-            {[...Array(3)].map((_, i) => <div key={`empty-${i}`} style={{ padding: '6px', minHeight: 48 }}></div>)}
-            {[...Array(28)].map((_, i) => {
-              const day = i + 1
-              const events = calEvents[day]
-              const isToday = day === 20
-              return (
-                <div key={day} style={{ padding: '4px', minHeight: 52, border: '1px solid var(--border-light)', borderRadius: 4, background: isToday ? 'var(--primary-lighter)' : 'white', cursor: 'pointer' }}
-                  onMouseEnter={e => { if (!isToday) e.currentTarget.style.background = 'var(--border-light)' }}
-                  onMouseLeave={e => { if (!isToday) e.currentTarget.style.background = 'white' }}>
-                  <div style={{ fontWeight: isToday ? 800 : 500, fontSize: 12.5, color: isToday ? 'var(--primary)' : 'var(--text-primary)', marginBottom: 4 }}>{day}{isToday ? ' •' : ''}</div>
-                  {events && events.map((ev, ei) => (
-                    <div key={ei} style={{ fontSize: 9.5, padding: '1px 4px', borderRadius: 3, background: ev.color + '25', color: ev.color, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginBottom: 1 }}>
-                      {ev.label}
-                    </div>
-                  ))}
-                </div>
-              )
-            })}
-          </div>
-        </div>
-
-        <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, background: 'var(--primary-lighter)' }}>
-          <div className="flex items-center gap-8">
-            <span style={{ fontSize: 20 }}>📅</span>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--primary)' }}>Always up to date with live feeds.</div>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Sync automatically to Android, AppStore and Outlook Calendar</div>
+              <div>
+                Email: contact{schoolEmailDomain}
+              </div>
             </div>
-          </div>
-          <div className="flex gap-10">
-            <button className="btn btn-secondary btn-sm">Google Calendar Sync</button>
-            <button className="btn btn-primary btn-sm">Apple Calendar (iCal)</button>
           </div>
         </div>
       </div>
