@@ -32,7 +32,7 @@ export default function Performance() {
   const loadResults = async () => {
     setLoading(true)
     try {
-      const response = await apiGet('/api/results')
+      const response = await apiGet('/results')
       const allResults = response.data || []
       
       // Filter results for selected student
