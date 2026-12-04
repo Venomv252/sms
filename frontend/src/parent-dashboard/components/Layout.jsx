@@ -38,10 +38,53 @@ export default function Layout() {
   const { school, loading: schoolLoading } = useSchool()
   const navigate = useNavigate()
 
+  // Get authenticated user data
+  const user = JSON.parse(sessionStorage.getItem('sms_authenticated_user') || '{}')
+  const parentName = user.firstName && user.lastName 
+    ? `${user.firstName} ${user.lastName}` 
+    : 'Guardian'
+
   const closeSidebar = () => setSidebarOpen(false)
 
   // Get the currently selected student (single selection for now)
   const selectedStudent = children.find(child => selectedStudentIds.includes(child.id))
+
+  // Get student name - handles both direct name field and user.firstName/lastName structure
+  const getStudentName = () => {
+    if (!selectedStudent) return 'No Student Selected'
+    
+    // Check if student has direct name field
+    if (selectedStudent.name) return selectedStudent.name
+    
+    // Check if student has user object with firstName/lastName
+    if (selectedStudent.user?.firstName && selectedStudent.user?.lastName) {
+      return `${selectedStudent.user.firstName} ${selectedStudent.user.lastName}`
+    }
+    
+    // Fallback
+    return 'Student'
+  }
+
+  // Get student initials
+  const getStudentInitials = () => {
+    const name = getStudentName()
+    if (name === 'No Student Selected' || name === 'Student') return 'ST'
+    
+    const names = name.split(' ')
+    if (names.length >= 2) {
+      return names[0][0] + names[names.length - 1][0]
+    }
+    return name.substring(0, 2).toUpperCase()
+  }
+
+  // Get parent initials
+  const getParentInitials = () => {
+    if (!user.firstName) return 'PA'
+    if (user.firstName && user.lastName) {
+      return user.firstName[0] + user.lastName[0]
+    }
+    return user.firstName.substring(0, 2).toUpperCase()
+  }
 
   // Get school initials for logo
   const getSchoolInitials = () => {
@@ -137,10 +180,15 @@ export default function Layout() {
         </div>
 
         <div className="sidebar-user">
-          <div className="user-avatar">AS</div>
+          <div className="user-avatar">{getStudentInitials()}</div>
           <div className="user-info">
-            <h4>Aarav Sharma</h4>
-            <p>Class 10-B · Dr. A. Evans</p>
+            <h4>{getStudentName()}</h4>
+            <p>
+              {selectedStudent 
+                ? `Grade ${selectedStudent.grade}-${selectedStudent.section}${selectedStudent.rollNumber ? ` · Roll ${selectedStudent.rollNumber}` : ''}`
+                : 'Select a student above'
+              }
+            </p>
           </div>
           <ChevronDown size={13} style={{ marginLeft: 'auto', color: 'var(--text-muted)', flexShrink: 0 }} />
         </div>
@@ -180,7 +228,7 @@ export default function Layout() {
               >
                 <GraduationCap size={12} />
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 200 }}>
-                  {loading ? 'Loading...' : selectedStudent ? `${selectedStudent.name} – Grade ${selectedStudent.grade}-${selectedStudent.section}` : 'Select Student'}
+                  {loading ? 'Loading...' : selectedStudent ? `${getStudentName()} – Grade ${selectedStudent.grade}-${selectedStudent.section}` : 'Select Student'}
                 </span>
                 <ChevronDown size={12} style={{ flexShrink: 0 }} />
               </button>
@@ -214,62 +262,70 @@ export default function Layout() {
                       overflowY: 'auto'
                     }}
                   >
-                    {children.map((child) => (
-                      <button
-                        key={child.id}
-                        onClick={() => handleStudentSelect(child.id)}
-                        style={{
-                          width: '100%',
-                          padding: '10px 12px',
-                          border: 'none',
-                          background: selectedStudentIds.includes(child.id) ? 'var(--bg-secondary)' : 'transparent',
-                          textAlign: 'left',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          borderBottom: '1px solid var(--border-color)',
-                          transition: 'background 0.2s'
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!selectedStudentIds.includes(child.id)) {
-                            e.currentTarget.style.background = 'var(--bg-hover)'
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          if (!selectedStudentIds.includes(child.id)) {
-                            e.currentTarget.style.background = 'transparent'
-                          }
-                        }}
-                      >
-                        <div style={{
-                          width: '32px',
-                          height: '32px',
-                          borderRadius: '50%',
-                          background: 'var(--primary-color)',
-                          color: 'white',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontWeight: 'bold',
-                          fontSize: '13px',
-                          flexShrink: 0
-                        }}>
-                          {child.name.charAt(0).toUpperCase()}
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-primary)' }}>
-                            {child.name}
+                    {children.map((child) => {
+                      // Get child name - handle both direct name and user.firstName/lastName
+                      const childName = child.name || (child.user?.firstName && child.user?.lastName 
+                        ? `${child.user.firstName} ${child.user.lastName}` 
+                        : 'Student')
+                      const childInitial = childName.charAt(0).toUpperCase()
+                      
+                      return (
+                        <button
+                          key={child.id}
+                          onClick={() => handleStudentSelect(child.id)}
+                          style={{
+                            width: '100%',
+                            padding: '10px 12px',
+                            border: 'none',
+                            background: selectedStudentIds.includes(child.id) ? 'var(--bg-secondary)' : 'transparent',
+                            textAlign: 'left',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            borderBottom: '1px solid var(--border-color)',
+                            transition: 'background 0.2s'
+                          }}
+                          onMouseEnter={(e) => {
+                            if (!selectedStudentIds.includes(child.id)) {
+                              e.currentTarget.style.background = 'var(--bg-hover)'
+                            }
+                          }}
+                          onMouseLeave={(e) => {
+                            if (!selectedStudentIds.includes(child.id)) {
+                              e.currentTarget.style.background = 'transparent'
+                            }
+                          }}
+                        >
+                          <div style={{
+                            width: '32px',
+                            height: '32px',
+                            borderRadius: '50%',
+                            background: 'var(--primary-color)',
+                            color: 'white',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 'bold',
+                            fontSize: '13px',
+                            flexShrink: 0
+                          }}>
+                            {childInitial}
                           </div>
-                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                            Grade {child.grade}-{child.section} · Roll {child.rollNumber}
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ fontWeight: 500, fontSize: '13px', color: 'var(--text-primary)' }}>
+                              {childName}
+                            </div>
+                            <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                              Grade {child.grade}-{child.section} · Roll {child.rollNumber}
+                            </div>
                           </div>
-                        </div>
-                        {selectedStudentIds.includes(child.id) && (
-                          <div style={{ color: 'var(--primary-color)', fontWeight: 'bold' }}>✓</div>
-                        )}
-                      </button>
-                    ))}
+                          {selectedStudentIds.includes(child.id) && (
+                            <div style={{ color: 'var(--primary-color)', fontWeight: 'bold' }}>✓</div>
+                          )}
+                        </button>
+                      )
+                    })}
                   </div>
                 </>
               )}
@@ -278,9 +334,9 @@ export default function Layout() {
 
           <div className="topbar-right">
             <div className="topbar-user">
-              <div className="topbar-user-avatar">RS</div>
+              <div className="topbar-user-avatar">{getParentInitials()}</div>
               <div className="topbar-user-info">
-                <h4>Rajesh &amp; Sunita Sharma</h4>
+                <h4>{parentName}</h4>
                 <p>Guardian Account</p>
               </div>
               <ChevronDown size={12} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
