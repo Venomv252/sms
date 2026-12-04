@@ -102,9 +102,10 @@ router.get("/parent/transport/:studentId", auth, allowRoles("PARENT"), async (re
                   orderBy: { sequence: 'asc' }
                 },
                 driver: {
-                  include: {
+                  select: {
+                    phoneNumber: true,
                     user: {
-                      select: { firstName: true, lastName: true, phoneNumber: true }
+                      select: { firstName: true, lastName: true }
                     }
                   }
                 }
@@ -184,7 +185,7 @@ router.get("/parent/transport/:studentId", auth, allowRoles("PARENT"), async (re
         assignedPickupPoint: assignment.pickupPoint,
         driver: assignment.route.driver ? {
           name: `${assignment.route.driver.user.firstName} ${assignment.route.driver.user.lastName}`,
-          phoneNumber: assignment.route.driver.user.phoneNumber
+          phoneNumber: assignment.route.driver.phoneNumber
         } : null,
         activeTrip
       }
@@ -251,9 +252,10 @@ router.get("/student/transport", auth, allowRoles("STUDENT"), async (req, res, n
                   orderBy: { sequence: 'asc' }
                 },
                 driver: {
-                  include: {
+                  select: {
+                    phoneNumber: true,
                     user: {
-                      select: { firstName: true, lastName: true, phoneNumber: true }
+                      select: { firstName: true, lastName: true }
                     }
                   }
                 }
@@ -322,7 +324,7 @@ router.get("/student/transport", auth, allowRoles("STUDENT"), async (req, res, n
         assignedPickupPoint: assignment.pickupPoint,
         driver: assignment.route.driver ? {
           name: `${assignment.route.driver.user.firstName} ${assignment.route.driver.user.lastName}`,
-          phoneNumber: assignment.route.driver.user.phoneNumber
+          phoneNumber: assignment.route.driver.phoneNumber
         } : null,
         activeTrip
       }
@@ -394,9 +396,10 @@ router.get("/teacher/transport/routes", auth, allowRoles("TEACHER"), async (req,
       },
       include: {
         driver: {
-          include: {
+          select: {
+            phoneNumber: true,
             user: {
-              select: { firstName: true, lastName: true, phoneNumber: true }
+              select: { firstName: true, lastName: true }
             }
           }
         },
@@ -427,7 +430,7 @@ router.get("/teacher/transport/routes", auth, allowRoles("TEACHER"), async (req,
           routeNumber: route.routeNumber,
           routeName: route.routeName,
           driverName: route.driver ? `${route.driver.user.firstName} ${route.driver.user.lastName}` : 'Unassigned',
-          driverPhone: route.driver?.user.phoneNumber,
+          driverPhone: route.driver?.phoneNumber,
           studentCount: route._count.students,
           pickupPoints: route.pickupPoints
         }))

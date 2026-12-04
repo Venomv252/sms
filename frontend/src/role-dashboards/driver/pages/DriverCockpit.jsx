@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Users, MapPin, AlertTriangle, RefreshCw, Play, Square,
   CheckCircle, Clock, Fuel, Wrench, AlertCircle, Truck, Route,
-  UserCheck, Calendar, ArrowRight, TrendingUp, X, Plus, List
+  UserCheck, Calendar, ArrowRight, TrendingUp, X, Plus, List, Navigation
 } from 'lucide-react';
 import { apiGet, apiPost } from '../../../api.js';
 import { useGPSTracking } from '../hooks/useGPSTracking.js';
