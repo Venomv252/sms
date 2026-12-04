@@ -1,5 +1,6 @@
 import React from 'react'
 import { Download, Award, BarChart2 } from 'lucide-react'
+import { useSchoolInfo } from '../../hooks/useSchoolInfo.js'
 
 const termResults = [
   { subject: 'Computer Science', code: 'CS', t1: 96, t2: 98, grade: 'A1', maxMarks: 100 },
@@ -12,6 +13,7 @@ const termResults = [
 ]
 
 export default function ResultsReportCards() {
+  const { schoolName } = useSchoolInfo()
   const avg = Math.round(termResults.reduce((sum, s) => sum + s.t2, 0) / termResults.length)
 
   return (
@@ -124,7 +126,7 @@ export default function ResultsReportCards() {
               "Aarav Sharma has shown exemplary academic performance in Term II. His consistent improvement across all subjects, particularly in Computer Science and Mathematics, reflects exceptional dedication and aptitude. He is well-positioned for the upcoming CBSE Board Examinations."
             </div>
             <div style={{ marginTop: 12, fontWeight: 600, color: 'var(--primary)' }}>— Dr. Evans, Principal</div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Greenwood High International School</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{schoolName}</div>
           </div>
         </div>
       </div>

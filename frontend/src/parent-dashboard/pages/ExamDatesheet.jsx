@@ -1,5 +1,6 @@
 import React from 'react'
 import { Download, CheckCircle, Phone, Shield, Clock, AlertTriangle } from 'lucide-react'
+import { useSchoolInfo } from '../../hooks/useSchoolInfo.js'
 
 const examSchedule = [
   { date: 'Monday, Mar 3, 2025', code: '041', subject: 'Mathematics Standard', time: '09:00–12:00 PM', hall: 'Hall A, Desk #24', wing: 'Wing-S', invigilator: 'Senior Board Panel ●' },
@@ -23,6 +24,8 @@ const archives = [
 ]
 
 export default function ExamDatesheet() {
+  const { schoolName } = useSchoolInfo()
+  
   return (
     <div>
       <div className="breadcrumb mb-8">
@@ -56,7 +59,7 @@ export default function ExamDatesheet() {
           <div>
             <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 2 }}>CBSE BOARD AFFILIATION #8241B • Center Grade #842</div>
             <div className="card-title">Digital Academic Admit Card & Seating Clearance</div>
-            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>Springfield International School • Main Campus, Wing S Examination</div>
+            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 2 }}>{schoolName} • Main Campus, Wing S Examination</div>
           </div>
           <div className="flex items-center gap-6">
             <span className="tag tag-green" style={{ fontSize: 11 }}>✓ Biometric Turnstile QR Clearance</span>
@@ -189,7 +192,7 @@ export default function ExamDatesheet() {
             <div className="two-col" style={{ gap: 16 }}>
               <div>
                 <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 8, color: 'var(--primary)' }}>✓ Mandatory Permitted Items</div>
-                {['Physical / Printed Hall Ticket: One-to-each or student with clean photos', 'Transparent Stationery Pouch: Own Pu board only', 'Institutional RID Identity Card: Springfield student card or scan yard', 'Clear Transparent Water Bottle: Max 1/2 litre at Centre'].map((item, i) => (
+                {['Physical / Printed Hall Ticket: One-to-each or student with clean photos', 'Transparent Stationery Pouch: Own Pu board only', `Institutional RID Identity Card: ${schoolName} student card or scan yard`, 'Clear Transparent Water Bottle: Max 1/2 litre at Centre'].map((item, i) => (
                   <div key={i} style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 6, display: 'flex', gap: 6 }}>
                     <span style={{ color: 'var(--primary)', fontWeight: 700 }}>✓</span>{item}
                   </div>

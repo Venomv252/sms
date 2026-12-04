@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Calendar, Clock, MapPin, QrCode, Video, Plus } from 'lucide-react'
+import { useSchoolInfo } from '../../hooks/useSchoolInfo.js'
 
 const facultySlots = [
   { name: 'Dr. Alistair Evans', role: 'Physics & Homeroom Mentor', status: 'Booked', slot: '10:45 AM – 11:00 AM (Joint with Mathematics)', location: 'Science Wing 204', grade: '94%', gradeCode: 'A1', avatar: 'AE', color: 'var(--primary)' },
@@ -15,15 +16,16 @@ const historicalItems = [
   { teacher: 'English Language – Ms. Clare D\'Souza', topic: 'Creative Writing Timing & Reading Journal', status: 'In Progress', date: '', remark: '', followUp: '' },
 ]
 
-const guidelines = [
-  { icon: '⏱', title: '15-Minute Strict Timexboxing', desc: 'To honor fellow families\' schedules, each consultation will begin 12 minutes with a wrapping notification.' },
-  { icon: '🅿', title: 'Designated Gate 2 Parking', desc: 'North Car park, open for Parent vehicles. Please display your Greenwood Car Tag or show Fast-Truck Pass Token on entry.' },
-  { icon: '👕', title: 'Student Attendance in School Uniform', desc: 'Students are expected to accompany guardians in regular school uniform as active stakeholders.' },
-  { icon: '📋', title: 'Pre-Submitted Questions', desc: 'Faculty prior-view points shared 24 hours via the "Add Agenda Points" module above.' },
-]
-
 export default function PTMScheduler() {
+  const { schoolName } = useSchoolInfo()
   const [hybridMode, setHybridMode] = useState(false)
+
+  const guidelines = [
+    { icon: '⏱', title: '15-Minute Strict Timexboxing', desc: 'To honor fellow families\' schedules, each consultation will begin 12 minutes with a wrapping notification.' },
+    { icon: '🅿', title: 'Designated Gate 2 Parking', desc: `North Car park, open for Parent vehicles. Please display your ${schoolName} Car Tag or show Fast-Truck Pass Token on entry.` },
+    { icon: '👕', title: 'Student Attendance in School Uniform', desc: 'Students are expected to accompany guardians in regular school uniform as active stakeholders.' },
+    { icon: '📋', title: 'Pre-Submitted Questions', desc: 'Faculty prior-view points shared 24 hours via the "Add Agenda Points" module above.' },
+  ]
 
   return (
     <div>

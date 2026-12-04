@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Download, ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
+import { useSchoolInfo } from '../../hooks/useSchoolInfo.js'
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const activeDayIdx = 2 // Wednesday
@@ -45,6 +46,7 @@ const bellSchedule = [
 ]
 
 export default function TimetableCalendar() {
+  const { schoolEmailDomain } = useSchoolInfo()
   const [activeDay, setActiveDay] = useState(activeDayIdx)
 
   return (
@@ -205,7 +207,7 @@ export default function TimetableCalendar() {
               <div className="card-title">Dean of Studies Office</div>
             </div>
             <div className="card-body" style={{ padding: '14px 16px', fontSize: 13, color: 'var(--text-secondary)' }}>
-              coord@greenwood.edu →
+              coord{schoolEmailDomain} →
             </div>
           </div>
         </div>

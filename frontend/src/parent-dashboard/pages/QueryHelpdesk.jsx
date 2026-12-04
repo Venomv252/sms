@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Plus, Search, Download, Phone, Star, ChevronDown, MessageSquare } from 'lucide-react'
+import { useSchoolInfo } from '../../hooks/useSchoolInfo.js'
 
 const tickets = [
   {
@@ -35,16 +36,17 @@ const tickets = [
   },
 ]
 
-const escalationMatrix = [
-  { name: 'Dr. Alistair Evans', role: 'Academic Coordinator (Grade 10)', ext: 'Ext 204', hours: 'Mon-Fri 02:30 PM – 04:00 PM', available: true },
-  { name: 'Bursar & Accounts', role: 'Accounting • greenwood.edu', ext: 'Ext 104', hours: 'Visiting: Mon-Fri 09:00 AM – 01:00 PM', available: false },
-  { name: 'Mr. K. Nair', role: 'Fleet & Student Transit Lead', ext: '', hours: 'Direct at personal radio link', available: true, activeLink: true },
-  { name: 'Principal\'s Grievance Cell', role: 'principal@greenwood.edu', ext: '', hours: 'Anticipated response: 5 calendar days', available: false },
-]
-
 export default function QueryHelpdesk() {
+  const { schoolEmailDomain } = useSchoolInfo()
   const [activeTab, setActiveTab] = useState('All (6)')
   const [activeDept, setActiveDept] = useState('All Categories (6)')
+
+  const escalationMatrix = [
+    { name: 'Dr. Alistair Evans', role: 'Academic Coordinator (Grade 10)', ext: 'Ext 204', hours: 'Mon-Fri 02:30 PM – 04:00 PM', available: true },
+    { name: 'Bursar & Accounts', role: `Accounting • ${schoolEmailDomain.replace('@', '')}`, ext: 'Ext 104', hours: 'Visiting: Mon-Fri 09:00 AM – 01:00 PM', available: false },
+    { name: 'Mr. K. Nair', role: 'Fleet & Student Transit Lead', ext: '', hours: 'Direct at personal radio link', available: true, activeLink: true },
+    { name: 'Principal\'s Grievance Cell', role: `principal${schoolEmailDomain}`, ext: '', hours: 'Anticipated response: 5 calendar days', available: false },
+  ]
 
   return (
     <div>

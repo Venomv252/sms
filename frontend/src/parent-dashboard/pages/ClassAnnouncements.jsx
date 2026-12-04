@@ -1,53 +1,55 @@
 import React, { useState } from 'react'
 import { Search, MessageSquare, Download, ExternalLink, ChevronDown, Bell } from 'lucide-react'
+import { useSchoolInfo } from '../../hooks/useSchoolInfo.js'
 
 const filters = ['All Announcements (16)', 'Academic & Homework (6)', 'Class Tests & Revision (4)', 'Event & Co-curricular (3)', 'Homeroom Urgent']
 
-const streamItems = [
-  {
-    teacher: 'Mrs. Savita Roy', role: 'Mathematics Faculty • Class 10-B', time: '2h ago',
-    tag: 'Academic & Homework', tagDue: 'Due Monday',
-    title: 'Trigonometry Formula Sheet & Exemplar Problems for Weekend Practice',
-    desc: 'Kindly review the consolidated identity cheat sheet prior to solving exercises from RD Sharma Exemplar Chapter 8, Complete Section B questions (1 to 15) in your homework notebook.',
-    attachment: 'Trigonometric_Identities_Summary.pdf', attachSize: 'J. Get',
-    footer: 'Submission Portal Open',
-    footerAction: 'Mark as Reviewed',
-    avatar: 'SR', avatarColor: 'var(--primary)'
-  },
-  {
-    teacher: 'Mr. Rajesh Sen', role: 'Computer Science Faculty', time: '6h ago',
-    tag: 'LMS & LMS Update', tagDue: 'On-Session',
-    title: 'Python File Handling Practice Set uploaded on Google Drive. Optional doubt session Friday 4 PM',
-    desc: 'Module 4 worksheets are live on the GreenoodPortal. A live Google Meet session will take place Friday at 16:00 to solve doubts on CSV reader/writer modules and Exception Blocks.',
-    attachment: 'LMS Assignment Link: /py-file-handling-10b',
-    footer: 'Meeting link sent to school email',
-    footerAction: 'Add to Calendar',
-    footerAction2: 'Launch LMS',
-    avatar: 'RS', avatarColor: '#3b82f6'
-  },
-  {
-    teacher: 'Coach Rawat', role: 'Head of Physical Education', time: 'Yesterday',
-    tag: 'Event & Co-curricular', tagDue: '● Activity Points',
-    title: 'Athletic Trials post-lunch this Thursday – Sports kit compulsory',
-    desc: 'Trials for 100m, 400m relay, Long Jump and Shot Put will commence at 13:45 on the Main Track. Students must bring school sports uniform and spiked shoes/running shoes.',
-    attachment: '📍 Greenwood Athletic Arena',
-    footer: 'Class Teacher Notified',
-    footerAction: '',
-    avatar: 'CR', avatarColor: '#f97316'
-  },
-  {
-    teacher: 'Ms. Clare D\'Souza', role: 'English Language & Literature', time: 'Feb 20',
-    tag: 'Oral Assessment', tagDue: '10 Marks ASL Internal',
-    title: 'Shakespeare\'s Julius Caesar Act III Scene 2 soliloquy recitation schedule',
-    desc: 'Antony\'s Forum Speech recitation evaluation starts next Monday. Roll Numbers 1 to 18 will present during Period 2, and Roll Numbers 19 to 26 during Period 6. Focus on intonation, pace, and vocal projection.',
-    attachment: '● Aarav Sharma: Period 6 slot',
-    footer: '',
-    footerAction: 'View Criteria',
-    avatar: 'CD', avatarColor: '#8b5cf6'
-  },
-]
-
 export default function ClassAnnouncements() {
+  const { schoolName } = useSchoolInfo()
+  
+  const streamItems = [
+    {
+      teacher: 'Mrs. Savita Roy', role: 'Mathematics Faculty • Class 10-B', time: '2h ago',
+      tag: 'Academic & Homework', tagDue: 'Due Monday',
+      title: 'Trigonometry Formula Sheet & Exemplar Problems for Weekend Practice',
+      desc: 'Kindly review the consolidated identity cheat sheet prior to solving exercises from RD Sharma Exemplar Chapter 8, Complete Section B questions (1 to 15) in your homework notebook.',
+      attachment: 'Trigonometric_Identities_Summary.pdf', attachSize: 'J. Get',
+      footer: 'Submission Portal Open',
+      footerAction: 'Mark as Reviewed',
+      avatar: 'SR', avatarColor: 'var(--primary)'
+    },
+    {
+      teacher: 'Mr. Rajesh Sen', role: 'Computer Science Faculty', time: '6h ago',
+      tag: 'LMS & LMS Update', tagDue: 'On-Session',
+      title: 'Python File Handling Practice Set uploaded on Google Drive. Optional doubt session Friday 4 PM',
+      desc: 'Module 4 worksheets are live on the GreenoodPortal. A live Google Meet session will take place Friday at 16:00 to solve doubts on CSV reader/writer modules and Exception Blocks.',
+      attachment: 'LMS Assignment Link: /py-file-handling-10b',
+      footer: 'Meeting link sent to school email',
+      footerAction: 'Add to Calendar',
+      footerAction2: 'Launch LMS',
+      avatar: 'RS', avatarColor: '#3b82f6'
+    },
+    {
+      teacher: 'Coach Rawat', role: 'Head of Physical Education', time: 'Yesterday',
+      tag: 'Event & Co-curricular', tagDue: '● Activity Points',
+      title: 'Athletic Trials post-lunch this Thursday – Sports kit compulsory',
+      desc: 'Trials for 100m, 400m relay, Long Jump and Shot Put will commence at 13:45 on the Main Track. Students must bring school sports uniform and spiked shoes/running shoes.',
+      attachment: `📍 ${schoolName} Athletic Arena`,
+      footer: 'Class Teacher Notified',
+      footerAction: '',
+      avatar: 'CR', avatarColor: '#f97316'
+    },
+    {
+      teacher: 'Ms. Clare D\'Souza', role: 'English Language & Literature', time: 'Feb 20',
+      tag: 'Oral Assessment', tagDue: '10 Marks ASL Internal',
+      title: 'Shakespeare\'s Julius Caesar Act III Scene 2 soliloquy recitation schedule',
+      desc: 'Antony\'s Forum Speech recitation evaluation starts next Monday. Roll Numbers 1 to 18 will present during Period 2, and Roll Numbers 19 to 26 during Period 6. Focus on intonation, pace, and vocal projection.',
+      attachment: '● Aarav Sharma: Period 6 slot',
+      footer: '',
+      footerAction: 'View Criteria',
+      avatar: 'CD', avatarColor: '#8b5cf6'
+    },
+  ]
   const [activeFilter, setActiveFilter] = useState(0)
   const [searchQuery, setSearchQuery] = useState('')
 

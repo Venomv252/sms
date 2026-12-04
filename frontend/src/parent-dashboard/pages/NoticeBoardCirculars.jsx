@@ -1,45 +1,53 @@
 import React, { useState } from 'react'
 import { Download, Search, Eye, ChevronLeft, ChevronRight, Phone, AlertTriangle } from 'lucide-react'
-
-const circulars = [
-  {
-    id: 'CIR-2025-084', date: 'Feb 20, 2025 • 09:30 AM', type: 'General Campus',
-    title: "Founder's Rehearsal Schedule & Early Dismissal on Feb 28",
-    content: "Springfield International School will conclude campus sessions at 02:00PM on Friday, February 28, 2025 for all secondary students (Grades 9–12) to accommodate the combined audio-visual and stage dress rehearsals for the 35th Annual Founder's Day.",
-    details: [
-      { label: 'Special Transport Operations', desc: 'Fleet departs school campus at 02:10 PM sharp across all registered bus routes.' },
-      { label: 'Route 14B Confirmed', tag: true },
-    ],
-    attachment: 'Dismissal_Fleet_Schedule.pdf (1.4 MB)', readBy: 'Read by Rajesh Sharma', color: '#3b82f6'
-  },
-  {
-    id: 'CIR-2025-079', date: 'Feb 14, 2025 • 04:15 PM', type: 'Academic & Exams',
-    title: 'Grade 10 Pre-Board Assessment Blueprint & Hall Ticket Issuance',
-    content: 'The terminal Pre-Board Examination cycle commences Wednesday, March 5, 2025. Standard CBSE paper patterns will be strictly followed with external migration protocol. Digital Hall Tickets with allocated examination hall bay designations will be unlocked for download on Feb 26.',
-    details: [],
-    rows: [
-      { label: 'Digital Hall Tickets', value: 'Available Feb 26, 10 AM' },
-      { label: 'Exam Period', value: 'March 5 – March 19' },
-      { label: 'Answer Script Review', value: 'March 24 In-Class' },
-    ],
-    attachment: 'PreBoard_Subject_Blueprint_2025.pdf (2.8 MB)', readBy: 'Read by Sunita Sharma', color: 'var(--primary)'
-  },
-  {
-    id: 'CIR-2025-072', date: 'Jan 29, 2025 • 11:00 AM', type: 'Health & Wellness',
-    title: 'Annual Campus Medical & Vision Screening Report Available',
-    content: 'Campus Chief Medical Officer Dr. Sarah Evans and visiting ophthalmology specialists concluded the comprehensive physical, postural, and visual screening for Grade 10 students. Diagnostic summary reports have been updated to your child\'s medical folder.',
-    details: [],
-    attachment: "View Aarav's Vitals Report", color: '#22c55e'
-  },
-]
-
-const ptaInfo = {
-  president: { name: 'Mr. Arvind Nair', role: 'Elected Parent Rep (Father-Rep)', email: 'grade10@springfield-school.com', avatar: 'AN' },
-  rep: { name: 'Mrs. Savita Roy', role: 'Faculty Rep / Head of Maths', email: 'savita.roy@springfield-school.com', avatar: 'SR' },
-}
+import { useSchoolInfo } from '../../hooks/useSchoolInfo.js'
 
 export default function NoticeBoardCirculars() {
   const [activePage, setActivePage] = useState(1)
+  const { schoolName, schoolEmailDomain } = useSchoolInfo()
+
+  const circulars = [
+    {
+      id: 'CIR-2025-084', date: 'Feb 20, 2025 • 09:30 AM', type: 'General Campus',
+      title: "Founder's Rehearsal Schedule & Early Dismissal on Feb 28",
+      content: `${schoolName} will conclude campus sessions at 02:00PM on Friday, February 28, 2025 for all secondary students (Grades 9–12) to accommodate the combined audio-visual and stage dress rehearsals for the 35th Annual Founder's Day.`,
+      details: [
+        { label: 'Special Transport Operations', desc: 'Fleet departs school campus at 02:10 PM sharp across all registered bus routes.' },
+        { label: 'Route 14B Confirmed', tag: true },
+      ],
+      attachment: 'Dismissal_Fleet_Schedule.pdf (1.4 MB)', readBy: 'Read by Rajesh Sharma', color: '#3b82f6'
+    },
+    {
+      id: 'CIR-2025-079', date: 'Feb 14, 2025 • 04:15 PM', type: 'Academic & Exams',
+      title: 'Grade 10 Pre-Board Assessment Blueprint & Hall Ticket Issuance',
+      content: 'The terminal Pre-Board Examination cycle commences Wednesday, March 5, 2025. Standard CBSE paper patterns will be strictly followed with external migration protocol. Digital Hall Tickets with allocated examination hall bay designations will be unlocked for download on Feb 26.',
+      details: [],
+      rows: [
+        { label: 'Digital Hall Tickets', value: 'Available Feb 26, 10 AM' },
+        { label: 'Exam Period', value: 'March 5 – March 19' },
+        { label: 'Answer Script Review', value: 'March 24 In-Class' },
+      ],
+      attachment: 'PreBoard_Subject_Blueprint_2025.pdf (2.8 MB)', readBy: 'Read by Sunita Sharma', color: 'var(--primary)'
+    },
+    {
+      id: 'CIR-2025-072', date: 'Jan 29, 2025 • 11:00 AM', type: 'Health & Wellness',
+      title: 'Annual Campus Medical & Vision Screening Report Available',
+      content: 'Campus Chief Medical Officer Dr. Sarah Evans and visiting ophthalmology specialists concluded the comprehensive physical, postural, and visual screening for Grade 10 students. Diagnostic summary reports have been updated to your child\'s medical folder.',
+      details: [],
+      attachment: "View Aarav's Vitals Report", color: '#22c55e'
+    },
+  ]
+
+  const ptaInfo = {
+    president: { name: 'Mr. Arvind Nair', role: 'Elected Parent Rep (Father-Rep)', email: `grade10${schoolEmailDomain}`, avatar: 'AN' },
+    rep: { name: 'Mrs. Savita Roy', role: 'Faculty Rep / Head of Maths', email: `savita.roy${schoolEmailDomain}`, avatar: 'SR' },
+  }
+
+  const escalationContacts = [
+    { label: "PRINCIPAL'S SECRETARIAT", value: `principal${schoolEmailDomain}`, isLink: true },
+    { label: 'CAMPUS DIRECTOR DESK', value: '+91 (086) 4129–8800 ext 104', isPhone: true },
+    { label: 'SECURITY GATE', value: 'S 305 (24/7)', isLink: false },
+  ]
 
   return (
     <div>
@@ -51,7 +59,7 @@ export default function NoticeBoardCirculars() {
       <div className="flex items-start justify-between flex-wrap gap-12 mb-24">
         <div>
           <h1 className="page-title">Official Circulars, Consents & PTA Forum</h1>
-          <p className="page-subtitle">Official administrative communiqués, digital consent slips, PTA council deliberations, and institutional announcements for Springfield International School secondary wing.</p>
+          <p className="page-subtitle">Official administrative communiqués, digital consent slips, PTA council deliberations, and institutional announcements for {schoolName} secondary wing.</p>
         </div>
         <div className="flex gap-10">
           <button className="btn btn-secondary btn-sm">Export Circular Archive</button>
@@ -252,11 +260,7 @@ export default function NoticeBoardCirculars() {
             </div>
             <div className="card-body" style={{ padding: '12px 16px' }}>
               <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 10 }}>All escalation channels for administrative queries, pastoral concerns, or time-sensitive emergencies.</div>
-              {[
-                { label: "PRINCIPAL'S SECRETARIAT", value: 'principal@springfield-school.com', isLink: true },
-                { label: 'CAMPUS DIRECTOR DESK', value: '+91 (086) 4129–8800 ext 104', isPhone: true },
-                { label: 'SECURITY GATE', value: 'S 305 (24/7)', isLink: false },
-              ].map((c, i) => (
+              {escalationContacts.map((c, i) => (
                 <div key={i} style={{ padding: '8px 0', borderBottom: '1px solid var(--border-light)' }}>
                   <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)' }}>{c.label}</div>
                   <div style={{ fontSize: 13, fontWeight: 600, color: c.isLink ? 'var(--blue)' : c.isPhone ? 'var(--primary)' : 'var(--text-primary)' }}>{c.value}</div>

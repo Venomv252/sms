@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Download, ExternalLink, CheckCircle, Clock, AlertCircle, BookOpen } from 'lucide-react'
+import { useSchoolInfo } from '../../hooks/useSchoolInfo.js'
 
 const assignments = [
   {
@@ -45,6 +46,7 @@ const workload = [
 ]
 
 export default function HomeworkAssignments() {
+  const { schoolName } = useSchoolInfo()
   const [activeTab, setActiveTab] = useState('Due Soon (2)')
 
   return (
@@ -220,7 +222,7 @@ export default function HomeworkAssignments() {
       <div style={{ background: 'var(--primary-lighter)', border: '1px solid #bbf7d0', borderRadius: 12, padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--primary)' }}>Need Academic Support?</div>
-          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Access Springfield Peer Tutoring Hub →</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Access {schoolName} Peer Tutoring Hub →</div>
         </div>
         <button className="btn btn-primary btn-sm">Access Tutoring Hub</button>
       </div>
