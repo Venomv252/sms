@@ -6,6 +6,7 @@ import {
   DollarSign, Bus, ChevronDown, Menu, X, GraduationCap, Users, LogOut
 } from 'lucide-react'
 import { useSelectedStudents } from '../ParentDashboardApp.jsx'
+import { useSchool } from '../../context/SchoolContext.jsx'
 import { clearApiSession } from '../../api.js'
 
 const navItems = [
@@ -34,12 +35,32 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [studentDropdownOpen, setStudentDropdownOpen] = useState(false)
   const { selectedStudentIds, setSelectedStudentIds, children, loading } = useSelectedStudents()
+  const { school, loading: schoolLoading } = useSchool()
   const navigate = useNavigate()
 
   const closeSidebar = () => setSidebarOpen(false)
 
   // Get the currently selected student (single selection for now)
   const selectedStudent = children.find(child => selectedStudentIds.includes(child.id))
+
+  // Get school initials for logo
+  const getSchoolInitials = () => {
+    if (!school?.name) return 'SI'
+    const words = school.name.split(' ')
+    if (words.length >= 2) {
+      return words[0][0] + words[1][0]
+    }
+    return school.name.substring(0, 2).toUpperCase()
+  }
+
+  // Get short school name
+  const getShortSchoolName = () => {
+    if (!school?.name) return 'School'
+    const words = school.name.split(' ')
+    // Return first 2-3 words for shorter names
+    if (words.length <= 3) return school.name
+    return words.slice(0, 2).join(' ')
+  }
 
   const handleStudentSelect = (studentId) => {
     setSelectedStudentIds([studentId])
@@ -65,9 +86,9 @@ export default function Layout() {
       {/* ── Sidebar ── */}
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-logo">
-          <div className="logo-icon">GH</div>
+          <div className="logo-icon">{schoolLoading ? '...' : getSchoolInitials()}</div>
           <div className="logo-text">
-            <h2>Greenwood High</h2>
+            <h2>{schoolLoading ? 'Loading...' : getShortSchoolName()}</h2>
             <p>ERP Parent Portal</p>
           </div>
         </div>

@@ -6,10 +6,12 @@ import {
   Activity, Award, MessageSquare, Bell, Calendar, BarChart2, Loader
 } from 'lucide-react'
 import { useSelectedStudents } from '../ParentDashboardApp.jsx'
+import { useSchool } from '../../context/SchoolContext.jsx'
 import { apiGet } from '../../api.js'
 
 export default function Dashboard() {
   const { selectedStudentIds, children, loading: childrenLoading } = useSelectedStudents()
+  const { school } = useSchool()
   
   // State for all dashboard data
   const [attendance, setAttendance] = useState([])
@@ -212,9 +214,91 @@ export default function Dashboard() {
   if (childrenLoading) {
     return (
       <div>
-        <div style={{ textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)' }}>
-          <Loader size={32} style={{ animation: 'spin 1s linear infinite', marginBottom: '12px' }} />
-          <div style={{ fontSize: '18px', marginBottom: '12px' }}>Loading children...</div>
+        {/* Hero Skeleton */}
+        <div className="card mb-20" style={{ background: 'linear-gradient(135deg, var(--primary) 0%, #1a5c3a 100%)', border: 'none' }}>
+          <div className="card-body" style={{ padding: '20px 24px' }}>
+            <div className="flex items-center justify-between flex-wrap gap-12">
+              <div className="flex items-center gap-16">
+                <div className="skeleton-loading" style={{ width: 56, height: 56, borderRadius: '50%', background: 'rgba(255,255,255,0.2)' }}></div>
+                <div style={{ flex: 1 }}>
+                  <div className="skeleton-loading" style={{ width: 200, height: 12, marginBottom: 8, background: 'rgba(255,255,255,0.2)', borderRadius: 4 }}></div>
+                  <div className="skeleton-loading" style={{ width: 160, height: 20, marginBottom: 8, background: 'rgba(255,255,255,0.3)', borderRadius: 4 }}></div>
+                  <div className="skeleton-loading" style={{ width: 280, height: 12, marginBottom: 6, background: 'rgba(255,255,255,0.2)', borderRadius: 4 }}></div>
+                  <div className="skeleton-loading" style={{ width: 120, height: 10, background: 'rgba(255,255,255,0.15)', borderRadius: 4 }}></div>
+                </div>
+              </div>
+              <div className="flex items-center gap-10 flex-wrap">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="skeleton-loading" style={{ width: 80, height: 48, borderRadius: 8, background: 'rgba(255,255,255,0.15)' }}></div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Quick Stats Skeleton */}
+        <div className="grid grid-4 mb-20">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="stat-card" style={{ animationDelay: `${i * 0.05}s` }}>
+              <div className="flex items-center justify-between mb-8">
+                <div className="skeleton-loading" style={{ width: 80, height: 12, borderRadius: 4 }}></div>
+                <div className="skeleton-loading" style={{ width: 18, height: 18, borderRadius: '50%' }}></div>
+              </div>
+              <div className="skeleton-loading" style={{ width: 100, height: 32, marginBottom: 8, borderRadius: 4 }}></div>
+              <div className="skeleton-loading" style={{ width: 120, height: 10, borderRadius: 4 }}></div>
+            </div>
+          ))}
+        </div>
+
+        {/* Two Column Grid Skeleton */}
+        <div className="two-col mb-20">
+          {/* Left Card */}
+          <div className="card">
+            <div className="card-header">
+              <div style={{ flex: 1 }}>
+                <div className="skeleton-loading" style={{ width: 160, height: 16, marginBottom: 6, borderRadius: 4 }}></div>
+                <div className="skeleton-loading" style={{ width: 140, height: 12, borderRadius: 4 }}></div>
+              </div>
+              <div className="skeleton-loading" style={{ width: 60, height: 20, borderRadius: 20 }}></div>
+            </div>
+            <div className="card-body" style={{ padding: 0 }}>
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-start gap-12" style={{ padding: '14px 20px', borderBottom: i < 3 ? '1px solid var(--border-light)' : 'none' }}>
+                  <div className="skeleton-loading" style={{ width: 28, height: 28, borderRadius: '50%', flexShrink: 0 }}></div>
+                  <div style={{ flex: 1 }}>
+                    <div className="flex items-center gap-8 mb-4">
+                      <div className="skeleton-loading" style={{ width: 60, height: 16, borderRadius: 20 }}></div>
+                      <div className="skeleton-loading" style={{ width: 80, height: 12, borderRadius: 4 }}></div>
+                    </div>
+                    <div className="skeleton-loading" style={{ width: '100%', height: 12, borderRadius: 4 }}></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Right Cards */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {[1, 2].map((cardIndex) => (
+              <div key={cardIndex} className="card">
+                <div className="card-header" style={{ paddingTop: 12, paddingBottom: 12 }}>
+                  <div className="skeleton-loading" style={{ width: 120, height: 14, borderRadius: 4 }}></div>
+                  <div className="skeleton-loading" style={{ width: 50, height: 20, borderRadius: 20 }}></div>
+                </div>
+                <div className="card-body" style={{ padding: '8px 0' }}>
+                  {[1, 2].map((i) => (
+                    <div key={i} className="flex items-center gap-12" style={{ padding: '10px 16px', borderBottom: i < 2 ? '1px solid var(--border-light)' : 'none' }}>
+                      <div className="skeleton-loading" style={{ width: 8, height: 8, borderRadius: '50%', flexShrink: 0 }}></div>
+                      <div style={{ flex: 1 }}>
+                        <div className="skeleton-loading" style={{ width: '90%', height: 14, marginBottom: 6, borderRadius: 4 }}></div>
+                        <div className="skeleton-loading" style={{ width: '70%', height: 12, borderRadius: 4 }}></div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     )
@@ -254,7 +338,7 @@ export default function Dashboard() {
                     <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>
                       {selectedChild?.grade && selectedChild?.section 
                         ? `Grade ${selectedChild.grade} - ${selectedChild.section}` 
-                        : 'Class Information'} • Roll #{selectedChild?.rollNumber || 'N/A'} • Greenwood High International School
+                        : 'Class Information'} • Roll #{selectedChild?.rollNumber || 'N/A'} • {school?.name || 'School'}
                     </div>
                     <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', marginTop: 4 }}>
                       {loading ? 'Loading data...' : 'Live data loaded'}

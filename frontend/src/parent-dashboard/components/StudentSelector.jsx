@@ -30,9 +30,37 @@ export default function StudentSelector() {
 
   if (loading) {
     return (
-      <div style={styles.loadingContainer}>
-        <div style={styles.spinner}></div>
-        <span>Loading children...</span>
+      <div style={styles.container}>
+        <div style={styles.header}>
+          <div style={styles.headerContent}>
+            <div className="skeleton-loading" style={{ width: 20, height: 20, borderRadius: '50%' }}></div>
+            <div style={{ flex: 1 }}>
+              <div className="skeleton-loading skeleton-line-title" style={{ marginBottom: 8 }}></div>
+              <div className="skeleton-loading skeleton-line-subtitle"></div>
+            </div>
+          </div>
+          <div className="skeleton-loading" style={{ width: 100, height: 24, borderRadius: 20 }}></div>
+        </div>
+        
+        <div style={styles.studentGrid}>
+          {[1, 2].map((i) => (
+            <div key={i} style={styles.studentCard}>
+              <div style={styles.checkboxArea}>
+                <div className="skeleton-loading" style={{ width: 24, height: 24, borderRadius: '50%' }}></div>
+              </div>
+              <div style={styles.studentInfo}>
+                <div style={styles.studentHeader}>
+                  <div className="skeleton-loading" style={{ width: 120, height: 16, borderRadius: 4 }}></div>
+                  <div className="skeleton-loading" style={{ width: 80, height: 20, borderRadius: 6 }}></div>
+                </div>
+                <div style={styles.studentDetails}>
+                  <div className="skeleton-loading" style={{ width: 100, height: 12, borderRadius: 4 }}></div>
+                  <div className="skeleton-loading" style={{ width: 60, height: 12, borderRadius: 4 }}></div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

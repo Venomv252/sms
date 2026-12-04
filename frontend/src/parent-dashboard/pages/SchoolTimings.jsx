@@ -38,7 +38,7 @@ export default function SchoolTimings() {
       <div className="flex items-start justify-between flex-wrap gap-12 mb-24">
         <div>
           <h1 className="page-title">Campus Timings, Uniform Schedule & Conduct Charter</h1>
-          <p className="page-subtitle">Official daily schedule for campus, mandatory uniform timings and regulations, and conduct policy for Greenwood High Secondary School students. Applies to Grade 10-B and all secondary sections.</p>
+          <p className="page-subtitle">Official daily schedule for campus, mandatory uniform timings and regulations, and conduct policy for Springfield International School Secondary School students. Applies to Grade 10-B and all secondary sections.</p>
         </div>
         <div className="flex gap-10">
           <button className="btn btn-secondary btn-sm"><Download size={14} /> Student Handbook (PDF)</button>
@@ -195,7 +195,7 @@ export default function SchoolTimings() {
           <div className="card-body" style={{ padding: '12px 16px' }}>
             {[
               { name: 'Institutional School & Uniform Co.', location: 'Whitefield, Bengaluru', discount: '10% Discount', phone: 'Mon-Fri 09:00 AM – 09:00 PM' },
-              { name: 'Learners Wear & Grooming Co.', location: 'Near Greenwood High', discount: '15% Off', phone: '' },
+              { name: 'Learners Wear & Grooming Co.', location: 'Near Springfield International', discount: '15% Off', phone: '' },
             ].map((s, i) => (
               <div key={i} style={{ padding: '12px 0', borderBottom: i === 0 ? '1px solid var(--border-light)' : 'none' }}>
                 <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 4 }}>{s.name}</div>

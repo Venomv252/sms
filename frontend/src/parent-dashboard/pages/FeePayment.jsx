@@ -221,7 +221,7 @@ export default function FeePayment() {
         <div className="card-body" style={{ padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
           <div>
             <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--primary)', marginBottom: 4 }}>Income Tax Rebate Certificate (FY 2024–25)</div>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Consolidated documentation of pure Tuition Fee paid eligible under Sec 80(C) with Greenwood High official seal.</div>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Consolidated documentation of pure Tuition Fee paid eligible under Sec 80(C) with Springfield International School official seal.</div>
           </div>
           <button className="btn btn-secondary btn-sm"><Download size={14} /> Export Consolidated FY 24–25 Statement</button>
         </div>
@@ -232,11 +232,11 @@ export default function FeePayment() {
         <div className="card" style={{ background: 'var(--border-light)' }}>
           <div className="card-body" style={{ padding: '16px 20px' }}>
             <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>Institutional Fee Helpdesk & Reconciliation</div>
-            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>Have questions regarding bank transfer or insurance, corporate reimbursement vouchers, or scholarship credits? Reach out to the Greenwood High Finance Office.</div>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>Have questions regarding bank transfer or insurance, corporate reimbursement vouchers, or scholarship credits? Reach out to the Springfield International School Finance Office.</div>
             <div className="flex gap-12 flex-wrap">
               <div>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 2 }}>Email Desk:</div>
-                <div style={{ fontSize: 13, color: 'var(--blue)', fontWeight: 600 }}>accounts@greenwood.edu</div>
+                <div style={{ fontSize: 13, color: 'var(--blue)', fontWeight: 600 }}>accounts@springfield-school.com</div>
               </div>
               <div>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 2 }}>Counter Hours</div>

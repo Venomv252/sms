@@ -95,7 +95,7 @@ export default function Dashboard() {
         ],
       });
       setLoading(false);
-    }, 800);
+    }, 1500); // Increased to 1.5 seconds to show skeleton loading
   }, []);
 
   if (loading) {
@@ -182,9 +182,16 @@ export default function Dashboard() {
 
   if (!dashboardData) {
     return (
-      <div className='superadmin-error'>
-        <AlertTriangle size={20} />
-        No dashboard data available
+      <div className='superadmin-empty'>
+        <Users size={72} />
+        <h3>No Children Found</h3>
+        <p>
+          Please contact school administration if this is incorrect.
+          Your child's information needs to be linked to your parent account.
+        </p>
+        <button onClick={() => window.location.reload()}>
+          Refresh Page
+        </button>
       </div>
     );
   }

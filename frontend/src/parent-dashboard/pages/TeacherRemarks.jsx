@@ -33,7 +33,7 @@ const remarks = [
 ]
 
 const accolades = [
-  { name: 'State Science Fair', desc: '1st Place in Regional Hydro-Renewables delivering 26 hours of representing Greenwood High.', tokens: 5, date: 'Awarded Jan 2025', icon: '🏆' },
+  { name: 'State Science Fair', desc: '1st Place in Regional Hydro-Renewables delivering 26 hours of representing Springfield International School.', tokens: 5, date: 'Awarded Jan 2025', icon: '🏆' },
   { name: 'Peer Math Mentoring', desc: 'Recognized for volunteering 24 hours of professional coaching to Grade 8 junior students.', tokens: 5, date: 'Awarded Dec 2024', icon: '🌟' },
   { name: 'Student Leadership', desc: 'Appointed Student Deputy Prefect for maintaining stellar discipline and peer guidance.', tokens: 5, date: 'Awarded Nov 2024', icon: '🎖' },
 ]
@@ -211,8 +211,8 @@ export default function TeacherRemarks() {
 
           {/* Honor Charter Info */}
           <div style={{ background: 'var(--primary-lighter)', border: '1px solid #bbf7d0', borderRadius: 10, padding: '14px 16px' }}>
-            <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--primary)', marginBottom: 6 }}>Greenwood High Honor Charter</div>
-            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>Remarks and conduct rubrics adhere to the CBSE Pastoral Care Standard & Greenwood High Code of Ethics. Cumulative scores contribute toward the Annual Governor's Shield.</div>
+            <div style={{ fontWeight: 700, fontSize: 14, color: 'var(--primary)', marginBottom: 6 }}>Springfield International School Honor Charter</div>
+            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>Remarks and conduct rubrics adhere to the CBSE Pastoral Care Standard & Springfield International School Code of Ethics. Cumulative scores contribute toward the Annual Governor's Shield.</div>
           </div>
         </div>
       </div>

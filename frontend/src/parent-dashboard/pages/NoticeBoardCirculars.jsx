@@ -5,7 +5,7 @@ const circulars = [
   {
     id: 'CIR-2025-084', date: 'Feb 20, 2025 • 09:30 AM', type: 'General Campus',
     title: "Founder's Rehearsal Schedule & Early Dismissal on Feb 28",
-    content: "Greenwood High will conclude campus sessions at 02:00PM on Friday, February 28, 2025 for all secondary students (Grades 9–12) to accommodate the combined audio-visual and stage dress rehearsals for the 35th Annual Founder's Day.",
+    content: "Springfield International School will conclude campus sessions at 02:00PM on Friday, February 28, 2025 for all secondary students (Grades 9–12) to accommodate the combined audio-visual and stage dress rehearsals for the 35th Annual Founder's Day.",
     details: [
       { label: 'Special Transport Operations', desc: 'Fleet departs school campus at 02:10 PM sharp across all registered bus routes.' },
       { label: 'Route 14B Confirmed', tag: true },
@@ -34,8 +34,8 @@ const circulars = [
 ]
 
 const ptaInfo = {
-  president: { name: 'Mr. Arvind Nair', role: 'Elected Parent Rep (Father-Rep)', email: 'grade10@greenwood.edu', avatar: 'AN' },
-  rep: { name: 'Mrs. Savita Roy', role: 'Faculty Rep / Head of Maths', email: 'savita.roy@greenwood.edu', avatar: 'SR' },
+  president: { name: 'Mr. Arvind Nair', role: 'Elected Parent Rep (Father-Rep)', email: 'grade10@springfield-school.com', avatar: 'AN' },
+  rep: { name: 'Mrs. Savita Roy', role: 'Faculty Rep / Head of Maths', email: 'savita.roy@springfield-school.com', avatar: 'SR' },
 }
 
 export default function NoticeBoardCirculars() {
@@ -51,7 +51,7 @@ export default function NoticeBoardCirculars() {
       <div className="flex items-start justify-between flex-wrap gap-12 mb-24">
         <div>
           <h1 className="page-title">Official Circulars, Consents & PTA Forum</h1>
-          <p className="page-subtitle">Official administrative communiqués, digital consent slips, PTA council deliberations, and institutional announcements for Greenwood High secondary wing.</p>
+          <p className="page-subtitle">Official administrative communiqués, digital consent slips, PTA council deliberations, and institutional announcements for Springfield International School secondary wing.</p>
         </div>
         <div className="flex gap-10">
           <button className="btn btn-secondary btn-sm">Export Circular Archive</button>
@@ -253,7 +253,7 @@ export default function NoticeBoardCirculars() {
             <div className="card-body" style={{ padding: '12px 16px' }}>
               <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginBottom: 10 }}>All escalation channels for administrative queries, pastoral concerns, or time-sensitive emergencies.</div>
               {[
-                { label: "PRINCIPAL'S SECRETARIAT", value: 'principal@greenwood.edu', isLink: true },
+                { label: "PRINCIPAL'S SECRETARIAT", value: 'principal@springfield-school.com', isLink: true },
                 { label: 'CAMPUS DIRECTOR DESK', value: '+91 (086) 4129–8800 ext 104', isPhone: true },
                 { label: 'SECURITY GATE', value: 'S 305 (24/7)', isLink: false },
               ].map((c, i) => (

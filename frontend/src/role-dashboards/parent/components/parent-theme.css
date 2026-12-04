@@ -464,81 +464,205 @@
 }
 
 /* ══════════════════════════════════════════════════════════════
-   PANELS - Matching Principal Panel Style
+   PANELS - Enhanced with Modern Design
    ══════════════════════════════════════════════════════════════ */
 
 .parent-role-shell .superadmin-panel {
   background: var(--rp-panel);
   border: 1px solid var(--rp-border);
-  border-radius: 12px;
-  padding: 24px;
+  border-radius: 14px;
+  padding: 26px;
   margin-bottom: 20px;
+  transition: all 0.3s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.parent-role-shell .superadmin-panel:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.parent-role-shell .superadmin-section-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(225, 233, 228, 0.6);
+}
+
+.parent-role-shell .superadmin-section-title > div {
+  flex: 1;
+  min-width: 0;
 }
 
 .parent-role-shell .superadmin-section-title > div h2 {
   color: var(--rp-text);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 700;
+  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  letter-spacing: -0.01em;
+}
+
+.parent-role-shell .superadmin-section-title > div h2 svg {
+  color: var(--rp-green);
 }
 
 .parent-role-shell .superadmin-section-title > div p {
   color: var(--rp-muted);
   font-size: 13px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.parent-role-shell .superadmin-section-title button {
+  padding: 9px 16px;
+  background: var(--rp-green-soft);
+  color: var(--rp-green);
+  border: 1.5px solid rgba(45, 142, 106, 0.2);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.parent-role-shell .superadmin-section-title button:hover {
+  background: var(--rp-green);
+  color: white;
+  border-color: var(--rp-green);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(45, 142, 106, 0.25);
 }
 
 /* ══════════════════════════════════════════════════════════════
-   KPI CARDS - Matching Principal Style
+   KPI CARDS - Enhanced with Modern Hover Effects
    ══════════════════════════════════════════════════════════════ */
 
 .parent-role-shell .superadmin-overview article,
 .parent-role-shell .superadmin-kpis article {
   background: var(--rp-panel);
   border: 1px solid var(--rp-border);
-  border-radius: 10px;
-  padding: 20px;
-  transition: all 0.2s;
+  border-radius: 12px;
+  padding: 22px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.parent-role-shell .superadmin-overview article::before,
+.parent-role-shell .superadmin-kpis article::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--rp-green), #10b981);
+  opacity: 0;
+  transition: opacity 0.3s;
 }
 
 .parent-role-shell .superadmin-overview article:hover,
 .parent-role-shell .superadmin-kpis article:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(45, 142, 106, 0.12);
+  transform: translateY(-4px);
+  border-color: rgba(45, 142, 106, 0.2);
+}
+
+.parent-role-shell .superadmin-overview article:hover::before,
+.parent-role-shell .superadmin-kpis article:hover::before {
+  opacity: 1;
 }
 
 .parent-role-shell .superadmin-overview article > svg,
 .parent-role-shell .superadmin-kpis article > svg {
-  width: 42px;
-  height: 42px;
-  padding: 10px;
-  border-radius: 8px;
+  width: 44px;
+  height: 44px;
+  padding: 11px;
+  border-radius: 10px;
   background: var(--rp-green-soft);
   color: var(--rp-green);
+  transition: all 0.3s;
+}
+
+.parent-role-shell .superadmin-overview article:hover > svg,
+.parent-role-shell .superadmin-kpis article:hover > svg {
+  background: var(--rp-green);
+  color: white;
+  transform: scale(1.05);
 }
 
 .parent-role-shell .superadmin-overview article > span,
 .parent-role-shell .superadmin-kpis article > span {
   font-size: 11px;
   color: var(--rp-muted);
-  font-weight: 600;
+  font-weight: 650;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
+  margin-top: 4px;
 }
 
 .parent-role-shell .superadmin-overview article > strong,
 .parent-role-shell .superadmin-kpis article > strong {
-  font-size: 26px;
+  font-size: 28px;
   color: var(--rp-text);
-  font-weight: 700;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1;
 }
 
 .parent-role-shell .superadmin-overview article > small,
 .parent-role-shell .superadmin-kpis article > small {
   font-size: 12px;
   color: var(--rp-muted);
+  margin-top: -2px;
 }
 
 /* ══════════════════════════════════════════════════════════════
-   LOADING & ERROR STATES - Matching Principal Style
+   OVERVIEW GRID - Enhanced Layout
+   ══════════════════════════════════════════════════════════════ */
+
+.parent-role-shell .superadmin-overview,
+.parent-role-shell .superadmin-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.parent-role-shell .platform-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 1200px) {
+  .parent-role-shell .superadmin-overview,
+  .parent-role-shell .superadmin-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .parent-role-shell .platform-overview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .parent-role-shell .superadmin-overview,
+  .parent-role-shell .superadmin-kpis {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   LOADING & ERROR STATES - Enhanced with Better Visual Design
    ══════════════════════════════════════════════════════════════ */
 
 .parent-role-shell .superadmin-loading {
@@ -560,13 +684,85 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 60px 20px;
-  background: var(--rp-panel-2);
-  border: 1px dashed var(--rp-border);
-  border-radius: 12px;
+  gap: 16px;
+  padding: 80px 32px;
+  background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
+  border: 2px dashed #e1e9e4;
+  border-radius: 16px;
   color: var(--rp-muted);
   text-align: center;
+  min-height: 400px;
+  position: relative;
+  overflow: hidden;
+}
+
+.parent-role-shell .superadmin-empty::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(45, 142, 106, 0.03) 0%, transparent 70%);
+  animation: rotate-gradient 20s linear infinite;
+}
+
+@keyframes rotate-gradient {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.parent-role-shell .superadmin-empty svg {
+  width: 72px;
+  height: 72px;
+  color: #cbd5e1;
+  position: relative;
+  z-index: 1;
+  opacity: 0.6;
+}
+
+.parent-role-shell .superadmin-empty h3 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--rp-text);
+  margin: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.parent-role-shell .superadmin-empty p {
+  font-size: 14px;
+  color: var(--rp-muted);
+  margin: 0;
+  max-width: 400px;
+  line-height: 1.6;
+  position: relative;
+  z-index: 1;
+}
+
+.parent-role-shell .superadmin-empty button {
+  margin-top: 8px;
+  padding: 12px 24px;
+  background: var(--rp-green);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  z-index: 1;
+}
+
+.parent-role-shell .superadmin-empty button:hover {
+  background: #0a7c59;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(45, 142, 106, 0.3);
 }
 
 .parent-role-shell .superadmin-error {
@@ -582,6 +778,18 @@
   background: #fee2e2;
   color: #dc2626;
   border: 1px solid #fca5a5;
+  animation: slideInDown 0.3s ease;
+}
+
+@keyframes slideInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -638,4 +846,261 @@
   border-radius: 20px;
   font-size: 12px;
   font-weight: 600;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SKELETON LOADING ANIMATIONS
+   ══════════════════════════════════════════════════════════════ */
+
+@keyframes skeleton-pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.parent-role-shell .skeleton-loading {
+  animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.parent-role-shell .skeleton-text {
+  display: inline-block;
+  min-width: 60px;
+  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  border-radius: 4px;
+  color: transparent !important;
+}
+
+.parent-role-shell .skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #f1f3f5;
+}
+
+.parent-role-shell .skeleton-row:first-of-type {
+  border-top: none;
+}
+
+.parent-role-shell .skeleton-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.parent-role-shell .skeleton-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.parent-role-shell .skeleton-line {
+  height: 12px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+
+.parent-role-shell .skeleton-line-title {
+  width: 70%;
+  height: 14px;
+}
+
+.parent-role-shell .skeleton-line-subtitle {
+  width: 50%;
+  height: 10px;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SMOOTH ANIMATIONS & TRANSITIONS
+   ══════════════════════════════════════════════════════════════ */
+
+.parent-role-shell * {
+  scroll-behavior: smooth;
+}
+
+/* Fade in animation for content */
+.parent-role-shell .platform-page-intro,
+.parent-role-shell .superadmin-overview,
+.parent-role-shell .superadmin-kpis,
+.parent-role-shell .superadmin-panel,
+.parent-role-shell .platform-overview-grid {
+  animation: fadeInUp 0.5s ease-out;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Stagger animation for KPI cards */
+.parent-role-shell .superadmin-overview article:nth-child(1),
+.parent-role-shell .superadmin-kpis article:nth-child(1) {
+  animation-delay: 0.1s;
+}
+
+.parent-role-shell .superadmin-overview article:nth-child(2),
+.parent-role-shell .superadmin-kpis article:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.parent-role-shell .superadmin-overview article:nth-child(3),
+.parent-role-shell .superadmin-kpis article:nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+.parent-role-shell .superadmin-overview article:nth-child(4),
+.parent-role-shell .superadmin-kpis article:nth-child(4) {
+  animation-delay: 0.25s;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   TABLE STYLES - For Data Lists
+   ══════════════════════════════════════════════════════════════ */
+
+.parent-role-shell .platform-stat-table {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid var(--rp-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.parent-role-shell .platform-stat-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(225, 233, 228, 0.5);
+  font-size: 13px;
+  transition: all 0.2s ease;
+}
+
+.parent-role-shell .platform-stat-row:last-child {
+  border-bottom: none;
+}
+
+.parent-role-shell .platform-stat-row.heading {
+  background: var(--rp-panel-2);
+  color: var(--rp-muted);
+  font-weight: 650;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 12px 20px;
+}
+
+.parent-role-shell .platform-stat-row:not(.heading):hover {
+  background: var(--rp-panel-2);
+  transform: translateX(2px);
+}
+
+.parent-role-shell .platform-stat-row strong {
+  color: var(--rp-text);
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.parent-role-shell .platform-stat-row small {
+  color: var(--rp-muted);
+  font-size: 11px;
+  display: block;
+  margin-top: 3px;
+}
+
+.parent-role-shell .platform-stat-row b {
+  color: var(--rp-text);
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .parent-role-shell .platform-stat-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 14px 16px;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   NOTIFICATION BADGE STYLES
+   ══════════════════════════════════════════════════════════════ */
+
+.parent-role-shell .parent-header-icon {
+  position: relative;
+}
+
+.parent-role-shell .parent-header-icon::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  background: #ef4444;
+  border: 2px solid white;
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.parent-role-shell .parent-header-icon.has-notification::after {
+  opacity: 1;
+  animation: pulse-notification 2s ease-in-out infinite;
+}
+
+@keyframes pulse-notification {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.7;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   FOCUS STYLES - Accessibility
+   ══════════════════════════════════════════════════════════════ */
+
+.parent-role-shell button:focus-visible,
+.parent-role-shell a:focus-visible {
+  outline: 3px solid rgba(45, 142, 106, 0.4);
+  outline-offset: 2px;
+}
+
+.parent-role-shell input:focus-visible,
+.parent-role-shell textarea:focus-visible,
+.parent-role-shell select:focus-visible {
+  outline: 2px solid var(--rp-green);
+  outline-offset: 2px;
 }

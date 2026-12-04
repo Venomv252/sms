@@ -106,7 +106,19 @@ async function login(username, password, deviceInfo = null) {
 
   const user = await prisma.user.findUnique({
     where: { username: normalizedUsername },
-    include: { student: true, teacher: true, ownedSchools: { include: { school: true } } },
+    include: { 
+      school: {
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          address: true,
+        }
+      },
+      student: true, 
+      teacher: true, 
+      ownedSchools: { include: { school: true } } 
+    },
   });
 
   // Use the same public error for unknown usernames and incorrect passwords.
@@ -136,6 +148,14 @@ async function getMe(userId) {
     where: { id: userId },
     select: {
       ...safeUserSelect,
+      school: {
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          address: true,
+        }
+      },
       student: true,
       teacher: { include: { subjects: true } },
     },
