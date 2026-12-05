@@ -1,22 +1,117 @@
-import React, { useState } from "react";
-
-const certificates = [
-  {type:"Featured",title:"CBSE National Science & Innovation Fair — 1st Runner Up",issuer:"CBSE National Board",date:"Jan 18, 2025",hash:"0x7F82d6B902A7...Au...",verified:true,gold:true},
-  {type:"List",title:"State Rank #4 — Regional Mathematics Olympiad (RMO)",issuer:"State Maths Council",date:"Nov 12, 2024"},
-  {type:"List",title:"Gold Medalist — Athletics Championship — 4...",issuer:"Greenwood High Athletics",date:"Oct 28, 2024"},
-  {type:"List",title:"Diplomatic Citation — All-India Inter-School Model UN — Com...",issuer:"Federation of Schools",date:"Aug 19, 2024"},
-];
-
-const documents = [
-  {name:"Bonafide Student Certificate",desc:"Per CG-19/Char • Active + Enrollment Stamp",cycle:"AY 2024–25 (Grade 10-B)",status:"Active Validated"},
-  {name:"Medium of Instruction Certificate",desc:"Affirm. 210A English curriculum for foreign activity with exam scores",cycle:"Perpetual (Grades 1–10)",status:"Active Validated"},
-  {name:"Study & Conduct Attestation",desc:"Signed by Homemaker + Institutional Character (Grade A+)",cycle:"Mid-Term II 2024",status:"Active Validated"},
-  {name:"Medical & Physical Fitness Clearance",desc:"Dr. Sarah Jones, MD — Carnival & Primary Head HealthBoard",cycle:"Valid till May 2025",status:"Annual Clearance"},
-];
+import React, { useState, useEffect } from "react";
+import { AlertCircle, Award } from "lucide-react";
+import { apiGet } from "../api.js";
 
 export default function Certificates({ showToast }) {
-  const [activeTab, setActiveTab] = useState("Featured Honors");
-  const tabs = ["Featured Honors","Institutional Documents","Digital Badges"];
+  const [activeTab, setActiveTab] = useState("All Certificates");
+  const tabs = ["All Certificates", "Academic Honors", "Co-Curricular", "Institutional Documents"];
+  
+  const [certificates, setCertificates] = useState([]);
+  const [student, setStudent] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const studentRes = await apiGet("/students/me");
+        const studentData = studentRes.data || studentRes;
+        
+        setCertificates(studentData.certificates || []);
+        setStudent(studentData);
+        setLoading(false);
+      } catch (err) {
+        console.error("Failed to load certificates:", err);
+        setError(err.message || "Failed to load certificates data");
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="page-container">
+        <div style={{ padding: "60px 0", textAlign: "center", color: "#999" }}>
+          <div className="spinner" style={{ margin: "0 auto 16px" }}></div>
+          <p>Loading certificates...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="page-container">
+        <div className="breadcrumb">ASSESSMENTS & RECORDS • CERTIFICATES & ACCREDITATIONS</div>
+        <h1 className="page-title">Certificates & Student Honors Portfolio</h1>
+        <div style={{ padding: "60px 0", textAlign: "center" }}>
+          <AlertCircle size={48} style={{ color: "#e74c3c", marginBottom: "16px" }} />
+          <p style={{ color: "#666", marginBottom: "16px" }}>{error}</p>
+          <button className="green-button btn" onClick={() => window.location.reload()}>
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const studentName = student?.user 
+    ? `${student.user.firstName} ${student.user.lastName}`
+    : "Student";
+  
+  const gradeSection = student 
+    ? `Grade ${student.grade}-${student.section}`
+    : "Your Class";
+
+  // Categorize certificates
+  const categorizedCerts = {
+    academic: certificates.filter(c => 
+      c.title?.toLowerCase().includes('academic') ||
+      c.title?.toLowerCase().includes('scholar') ||
+      c.title?.toLowerCase().includes('merit') ||
+      c.title?.toLowerCase().includes('olympiad') ||
+      c.title?.toLowerCase().includes('science') ||
+      c.title?.toLowerCase().includes('math')
+    ),
+    coCurricular: certificates.filter(c => 
+      c.title?.toLowerCase().includes('sports') ||
+      c.title?.toLowerCase().includes('athletics') ||
+      c.title?.toLowerCase().includes('cultural') ||
+      c.title?.toLowerCase().includes('music') ||
+      c.title?.toLowerCase().includes('art') ||
+      c.title?.toLowerCase().includes('drama') ||
+      c.title?.toLowerCase().includes('debate')
+    ),
+    institutional: certificates.filter(c => 
+      c.title?.toLowerCase().includes('bonafide') ||
+      c.title?.toLowerCase().includes('conduct') ||
+      c.title?.toLowerCase().includes('character') ||
+      c.title?.toLowerCase().includes('attendance') ||
+      c.title?.toLowerCase().includes('enrollment')
+    )
+  };
+
+  // Filter based on active tab
+  const filteredCerts = activeTab === "All Certificates" 
+    ? certificates
+    : activeTab === "Academic Honors"
+    ? categorizedCerts.academic
+    : activeTab === "Co-Curricular"
+    ? categorizedCerts.coCurricular
+    : categorizedCerts.institutional;
+
+  // Get featured certificate (most recent verified)
+  const featuredCert = certificates.find(c => c.verified) || certificates[0];
+
+  // Format date
+  const formatDate = (dateStr) => {
+    if (!dateStr) return "N/A";
+    const date = new Date(dateStr);
+    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+  };
 
   return (
     <div className="page-container">

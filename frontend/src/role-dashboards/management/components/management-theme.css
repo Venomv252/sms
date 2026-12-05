@@ -1,0 +1,94 @@
+/* Management Dashboard Theme Overrides */
+
+.management-role-shell .platform-sidebar {
+  --sidebar-bg: #1a2332;
+  --sidebar-text: #94a3b8;
+  --sidebar-active: #16a34a;
+  --sidebar-active-bg: rgba(22, 163, 74, 0.1);
+}
+
+.management-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.management-header-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.management-header-icon:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.management-header-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 6px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.management-header-user:hover {
+  background: #f1f5f9;
+}
+
+.management-header-user > span:first-child {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.management-header-user > div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.management-header-user strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.management-header-user small {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.management-content {
+  padding: 20px;
+  min-height: calc(100vh - 60px);
+}
+
+@media (max-width: 768px) {
+  .management-content {
+    padding: 16px;
+  }
+  
+  .management-header-user small {
+    display: none;
+  }
+}
