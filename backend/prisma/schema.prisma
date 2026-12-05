@@ -218,6 +218,8 @@ model Student {
   routeAssignments       StudentRouteAssignment[]
   pickupLogs             StudentPickupLog[]
   transportNotifications TransportNotification[]
+  clubMemberships        ClubMember[]
+  sportsAchievements     SportsAchievement[]
 
   @@map("students")
 }
@@ -1103,4 +1105,135 @@ model TransportNotification {
   @@index([studentId, sentAt])
   @@index([tripId])
   @@map("transport_notifications")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// SPORTS, CLUBS & EXTRACURRICULAR ACTIVITIES
+// ═══════════════════════════════════════════════════════════════════════════
+
+enum ClubCategory {
+  SPORTS
+  ARTS
+  MUSIC
+  SCIENCE
+  TECHNOLOGY
+  DEBATE
+  LITERATURE
+  ENVIRONMENT
+  COMMUNITY_SERVICE
+  OTHER
+}
+
+enum ClubMemberRole {
+  MEMBER
+  TEAM_LEAD
+  VICE_CAPTAIN
+  CAPTAIN
+  COORDINATOR
+}
+
+enum EventType {
+  MATCH
+  TOURNAMENT
+  COMPETITION
+  EXHIBITION
+  PERFORMANCE
+  PRACTICE
+  MEETING
+}
+
+enum EventStatus {
+  SCHEDULED
+  ONGOING
+  COMPLETED
+  CANCELLED
+  POSTPONED
+}
+
+// Clubs and extracurricular activities
+model Club {
+  id              String       @id @default(uuid())
+  name            String
+  category        ClubCategory
+  description     String
+  schedule        String?      // e.g., "Mon & Wed • 4:00 PM"
+  venue           String?
+  teacherInCharge String?      // User ID
+  maxMembers      Int?
+  requiresAudition Boolean     @default(false)
+  schoolId        String
+  academicYear    String
+  isActive        Boolean      @default(true)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  members         ClubMember[]
+  events          Event[]
+
+  @@index([schoolId, isActive])
+  @@index([category])
+  @@map("clubs")
+}
+
+// Student membership in clubs
+model ClubMember {
+  id          String         @id @default(uuid())
+  clubId      String
+  studentId   String
+  role        ClubMemberRole @default(MEMBER)
+  joinedDate  DateTime       @default(now())
+  status      String         @default("ACTIVE") // ACTIVE, INACTIVE, ALUMNI
+  achievements String?       // Notable achievements or contributions
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  club    Club    @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, studentId])
+  @@index([studentId, status])
+  @@map("club_members")
+}
+
+// Sports/club events and fixtures
+model Event {
+  id          String      @id @default(uuid())
+  title       String
+  description String?
+  eventType   EventType
+  eventDate   DateTime
+  venue       String?
+  clubId      String?
+  schoolId    String
+  opponent    String?     // For matches/tournaments
+  status      EventStatus @default(SCHEDULED)
+  result      String?     // Match result or outcome
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  club Club? @relation(fields: [clubId], references: [id], onDelete: SetNull)
+
+  @@index([schoolId, eventDate])
+  @@index([clubId, eventDate])
+  @@index([status])
+  @@map("events")
+}
+
+// Sports merit/points tracking
+model SportsAchievement {
+  id            String   @id @default(uuid())
+  studentId     String
+  achievementType String // MATCH_WIN, TOURNAMENT, QUALIFIER, PARTICIPATION
+  title         String
+  description   String?
+  points        Int      @default(0)
+  eventDate     DateTime
+  academicYear  String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, academicYear])
+  @@map("sports_achievements")
 }

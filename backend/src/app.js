@@ -28,6 +28,7 @@ import userTransportRoutes from "./routes/user.transport.routes.js";
 import classesRoutes from "./routes/classes.routes.js";
 import subjectsRoutes from "./routes/subjects.routes.js";
 import substituteAssignmentsRoutes from "./routes/substitute-assignments.routes.js";
+import sportsRoutes from "./routes/sports.routes.js";
 
 import errorHandler from "./middleware/errorHandler.js";
 import prisma from "./config/prisma.js";
@@ -147,6 +148,7 @@ app.use("/api", userTransportRoutes); // Parent, Student, Teacher transport APIs
 app.use("/api/classes", classesRoutes);
 app.use("/api/subjects", subjectsRoutes);
 app.use("/api/substitute-assignments", substituteAssignmentsRoutes);
+app.use("/api/sports", sportsRoutes);
 
 // 404 handler
 app.use((req, res) => {

@@ -17,7 +17,15 @@ router.get("/me", async (req, res, next) => {
             id: true,
             firstName: true,
             lastName: true,
-            email: true
+            email: true,
+            school: {
+              select: {
+                id: true,
+                name: true,
+                code: true,
+                address: true
+              }
+            }
           }
         },
         attendance: { 
@@ -25,7 +33,20 @@ router.get("/me", async (req, res, next) => {
           take: 60 
         }, 
         fees: true, 
-        certificates: true 
+        certificates: true,
+        routeAssignments: {
+          include: {
+            route: {
+              include: {
+                pickupPoints: {
+                  orderBy: { sequence: 'asc' }
+                }
+              }
+            },
+            pickupPoint: true
+          },
+          where: { isActive: true }
+        }
       },
     });
     if (!student) return res.status(404).json({ message: "Student profile not found" });
