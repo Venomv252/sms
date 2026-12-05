@@ -406,7 +406,7 @@ function RightPanel({ onLoginSuccess }) {
                 Password
               </label>
 
-              <a href="#forgot" className="forgot-link">
+              <a href="/forgot-password" className="forgot-link">
                 Forgot Password?
               </a>
             </div>

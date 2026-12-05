@@ -9,6 +9,8 @@ import {
 } from "react-router-dom";
 
 import LoginPage from "./components/LoginPage.jsx";
+import ForgotPassword from "./components/ForgotPassword.jsx";
+import ResetPassword from "./components/ResetPassword.jsx";
 import StudentDashboardApp from "./StudentDashboardApp.jsx";
 import ParentDashboardApp from "./parent-dashboard/ParentDashboardApp.jsx";
 import ChangePassword from "./components/ChangePassword.jsx";
@@ -200,6 +202,16 @@ function AppContent() {
           element={
             <LoginPage onLoginSuccess={handleLoginSuccess} />
           }
+        />
+
+        <Route
+          path="/forgot-password"
+          element={<ForgotPassword />}
+        />
+
+        <Route
+          path="/reset-password"
+          element={<ResetPassword />}
         />
 
         <Route

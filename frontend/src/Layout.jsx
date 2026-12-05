@@ -2,46 +2,82 @@ import React, { useEffect, useState } from "react";
 import { apiGet, clearApiSession } from "./api.js";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard, CalendarDays, Clock3, Table2, BookOpen, FileText,
+  LayoutDashboard, CalendarDays, BookOpen, FileText,
   ClipboardList, MessageCircleQuestion, ClipboardCheck, TrendingUp,
-  CalendarCheck, Award, Trophy, Bell, Megaphone, Dumbbell, Menu,
-  Search, ChevronDown, GraduationCap, MoreHorizontal, Plus, X,
-  Send, LogOut, Settings
+  CalendarCheck, Award, Trophy, Bell, Dumbbell, Menu,
+  ChevronDown, GraduationCap, MoreHorizontal, Plus, X,
+  Send, LogOut, Settings, Bus, DollarSign, Wallet
 } from "lucide-react";
 import { subjects, allNotices } from "./data.js";
 
 /* ─── Route map ─────────────────────────────────────────────────────────── */
 export const ROUTES = {
   "Dashboard": "/student/dashboard",
-  "Schedule & Classes": "/student/dashboard/schedule",
-  "School Timing": "/student/dashboard/school-timing",
-  "Timetable": "/student/dashboard/timetable",
+  "Schedule": "/student/dashboard/schedule",
+  "Homework": "/student/dashboard/homework",
+  "Attendance": "/student/dashboard/attendance",
   "Subjects": "/student/dashboard/subjects",
   "Syllabus": "/student/dashboard/syllabus",
   "Notes": "/student/dashboard/notes",
-  "Homework & Assignments": "/student/dashboard/homework",
   "Doubt Forum": "/student/dashboard/doubt-forum",
-  "Attendance": "/student/dashboard/attendance",
   "Performance": "/student/dashboard/performance",
   "Exam Schedule": "/student/dashboard/exam-schedule",
-  "Results & Report Cards": "/student/dashboard/results",
+  "Results": "/student/dashboard/results",
   "Certificates": "/student/dashboard/certificates",
-  "Certificates & Achievements": "/student/dashboard/certificates",
-  "Notice Board & Circulars": "/student/dashboard/notices",
+  "Notices": "/student/dashboard/notices",
+  "Sports & Activities": "/student/dashboard/sports",
+  "Fee Management": "/student/dashboard/fee-management",
+  "Transport": "/student/dashboard/transport",
+  
+  // Legacy routes for backward compatibility
+  "School Timing": "/student/dashboard/school-timing",
+  "Timetable": "/student/dashboard/timetable",
   "Announcements": "/student/dashboard/announcements",
   "Class Announcements": "/student/dashboard/class-announcements",
-  "Sports & Activities": "/student/dashboard/sports",
-  "Sports & Extra Activities": "/student/dashboard/sports",
-  "Fee Management": "/student/dashboard/fee-management",
-  "Transport & Commute": "/student/dashboard/transport",
 };
 
 const navSections = [
-  {title:"MAIN",items:[[LayoutDashboard,"Dashboard"],[CalendarDays,"Schedule & Classes"],[Clock3,"School Timing"],[Table2,"Timetable"]]},
-  {title:"ACADEMICS",items:[[BookOpen,"Subjects"],[FileText,"Syllabus"],[FileText,"Notes"],[ClipboardList,"Homework & Assignments"],[MessageCircleQuestion,"Doubt Forum"]]},
-  {title:"ASSESSMENTS & RECORDS",items:[[ClipboardCheck,"Attendance"],[TrendingUp,"Performance"],[CalendarCheck,"Exam Schedule"],[Award,"Results & Report Cards"],[Trophy,"Certificates & Achievements"]]},
-  {title:"CAMPUS & COMMUNITY",items:[[FileText,"Notice Board & Circulars"],[Bell,"Announcements"],[Megaphone,"Class Announcements"],[Dumbbell,"Sports & Extra Activities"]]},
-  {title:"ADMINISTRATION",items:[[FileText,"Fee Management"],[FileText,"Transport & Commute"]]}
+  {
+    title: "MAIN",
+    items: [
+      [LayoutDashboard, "Dashboard"],
+      [CalendarDays, "Schedule"],
+      [ClipboardList, "Homework"],
+      [ClipboardCheck, "Attendance"]
+    ]
+  },
+  {
+    title: "ACADEMICS",
+    items: [
+      [BookOpen, "Subjects"],
+      [FileText, "Syllabus"],
+      [FileText, "Notes"],
+      [MessageCircleQuestion, "Doubt Forum"]
+    ]
+  },
+  {
+    title: "PERFORMANCE",
+    items: [
+      [TrendingUp, "Performance"],
+      [CalendarCheck, "Exam Schedule"],
+      [Award, "Results"],
+      [Trophy, "Certificates"]
+    ]
+  },
+  {
+    title: "CAMPUS",
+    items: [
+      [Bell, "Notices"],
+      [Dumbbell, "Sports & Activities"]
+    ]
+  },
+  {
+    title: "SERVICES",
+    items: [
+      [Wallet, "Fee Management"],
+      [Bus, "Transport"]
+    ]
+  }
 ];
 
 /* ─── Shared Modal ───────────────────────────────────────────────────────── */
@@ -72,16 +108,18 @@ export default function Layout({ children }) {
   const [toast, setToast] = useState(null);
   const [modal, setModal] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [leaveDate, setLeaveDate] = useState("");
   const [leaveReason, setLeaveReason] = useState("");
   const [doubtText, setDoubtText] = useState("");
   const [doubtSubject, setDoubtSubject] = useState("Computer Science");
   const [quickAction, setQuickAction] = useState("");
   const [backendReady, setBackendReady] = useState(false);
+  const [userProfile, setUserProfile] = useState(null);
+  const [schoolName, setSchoolName] = useState("Loading...");
 
   // Keep the dashboard content hidden until the API can authenticate against
-  // the seeded database. Retry periodically so starting the backend later works.
+  // the seeded database. Check once on mount, then verify periodically.
+  // Reduced frequency to avoid rate limiting (100 requests per 15 minutes)
   useEffect(() => {
     let active = true;
     let checking = false;
@@ -89,16 +127,27 @@ export default function Layout({ children }) {
       if (checking) return;
       checking = true;
       try {
-        await apiGet("/auth/me");
-        if (active) setBackendReady(true);
+        const response = await apiGet("/auth/me");
+        if (active) {
+          setBackendReady(true);
+          // Extract user profile and school name from response
+          const userData = response.data || response;
+          setUserProfile(userData);
+          setSchoolName(userData.school?.name || "School");
+        }
       } catch {
-        if (active) setBackendReady(false);
+        if (active) {
+          setBackendReady(false);
+          setSchoolName("School");
+        }
       } finally {
         checking = false;
       }
     };
     verifyBackend();
-    const intervalId = window.setInterval(verifyBackend, 5000);
+    // Changed from 5000ms (5 sec) to 60000ms (1 min) to avoid rate limiting
+    // 100 requests per 15 min limit / 60 sec interval = max 15 requests in 15 min
+    const intervalId = window.setInterval(verifyBackend, 60000);
     return () => {
       active = false;
       window.clearInterval(intervalId);
@@ -133,7 +182,7 @@ export default function Layout({ children }) {
       <aside className="sidebar">
         <div className="brand">
           <div className="brand-icon"><GraduationCap size={22}/></div>
-          <div><strong>Greenwood High</strong><span>Student ERP Portal</span></div>
+          <div><strong>{schoolName}</strong><span>Student ERP Portal</span></div>
         </div>
         <div className="sidebar-content">
           {navSections.map(section => (
@@ -151,9 +200,28 @@ export default function Layout({ children }) {
             </div>
           ))}
         </div>
+        <div className="sidebar-footer">
+          <button 
+            className="sidebar-logout-btn"
+            onClick={() => {
+              if (window.confirm('Are you sure you want to logout?')) {
+                clearApiSession();
+                window.location.reload();
+              }
+            }}
+          >
+            <LogOut size={16}/>
+            <span>Logout</span>
+          </button>
+        </div>
         <div className="sidebar-user" onClick={() => backendReady && setModal("profile")} style={{cursor: backendReady ? "pointer" : "default"}}>
-          <div className="avatar small">{backendReady ? "" : ""}</div>
-          <div><strong>{backendReady ? "Student" : ""}</strong><span>{backendReady ? "Connected account" : ""}</span></div>
+          <div className="avatar small">
+            {backendReady && userProfile?.firstName?.[0]}{backendReady && userProfile?.lastName?.[0]}
+          </div>
+          <div>
+            <strong>{backendReady ? `${userProfile?.firstName || ''} ${userProfile?.lastName || ''}`.trim() || "Student" : ""}</strong>
+            <span>{backendReady ? userProfile?.role || "Student" : ""}</span>
+          </div>
           <MoreHorizontal size={17}/>
         </div>
       </aside>
@@ -165,7 +233,7 @@ export default function Layout({ children }) {
             <div className="mobile-menu-header">
               <div className="brand">
                 <div className="brand-icon"><GraduationCap size={19}/></div>
-                <div><strong>Greenwood High</strong><span>Student ERP Portal</span></div>
+                <div><strong>{schoolName}</strong><span>Student ERP Portal</span></div>
               </div>
               <button onClick={() => setMobileMenuOpen(false)} style={{background:"none",border:"none",cursor:"pointer"}}><X size={21}/></button>
             </div>
@@ -184,6 +252,20 @@ export default function Layout({ children }) {
                   ))}
                 </div>
               ))}
+              <div className="mobile-menu-footer">
+                <button 
+                  className="mobile-logout-btn"
+                  onClick={() => {
+                    if (window.confirm('Are you sure you want to logout?')) {
+                      clearApiSession();
+                      window.location.reload();
+                    }
+                  }}
+                >
+                  <LogOut size={16}/>
+                  <span>Logout</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -192,16 +274,18 @@ export default function Layout({ children }) {
       <div className="main-wrapper">
         {/* Desktop Header */}
         <header className="desktop-header">
-          <div className="search-box" style={{cursor:backendReady ? "pointer" : "default"}} onClick={() => backendReady && setModal("search")}>
-            <Search size={16}/><input placeholder="Search subjects, homework, notices..." readOnly style={{cursor:"pointer"}}/>
-          </div>
+          <div style={{ flex: 1 }}></div>
           <div className="header-right">
-            <div className="term-selector">{backendReady ? "● Connected to school database" : ""}</div>
             <button className="quick-action" onClick={() => backendReady && setModal("quickaction")}><Plus size={17}/>Quick Action</button>
             <button style={{background:"none",border:"none",cursor:backendReady ? "pointer" : "default",display:"flex",alignItems:"center"}} onClick={() => backendReady && setModal("notifications")}><Bell size={18}/></button>
             <div className="profile" style={{cursor:backendReady ? "pointer" : "default"}} onClick={() => backendReady && setModal("profile")}>
-              <div className="avatar">{backendReady ? "" : ""}</div>
-              <div><strong>{backendReady ? "Student" : ""}</strong><span>{backendReady ? "Connected account" : ""}</span></div>
+              <div className="avatar">
+                {backendReady && userProfile?.firstName?.[0]}{backendReady && userProfile?.lastName?.[0]}
+              </div>
+              <div>
+                <strong>{backendReady ? `${userProfile?.firstName || ''} ${userProfile?.lastName || ''}`.trim() || "Student" : ""}</strong>
+                <span>{backendReady ? userProfile?.role || "Student" : ""}</span>
+              </div>
               <ChevronDown size={14}/>
             </div>
           </div>
@@ -212,11 +296,13 @@ export default function Layout({ children }) {
           <button style={{background:"none",border:"none",cursor:"pointer"}} onClick={() => setMobileMenuOpen(true)}><Menu size={22}/></button>
           <div className="mobile-brand">
             <div className="brand-icon"><GraduationCap size={17}/></div>
-            <div><strong>Greenwood High</strong><span>School ERP</span></div>
+            <div><strong>{schoolName}</strong><span>School ERP</span></div>
           </div>
           <div className="mobile-header-right">
             <button style={{background:"none",border:"none",cursor:backendReady ? "pointer" : "default"}} onClick={() => backendReady && setModal("notifications")}><Bell size={20}/></button>
-            <div className="avatar" style={{cursor:backendReady ? "pointer" : "default"}} onClick={() => backendReady && setModal("profile")}>{backendReady ? "" : ""}</div>
+            <div className="avatar" style={{cursor:backendReady ? "pointer" : "default"}} onClick={() => backendReady && setModal("profile")}>
+              {backendReady && userProfile?.firstName?.[0]}{backendReady && userProfile?.lastName?.[0]}
+            </div>
           </div>
         </header>
 
@@ -228,7 +314,13 @@ export default function Layout({ children }) {
 
       {/* Mobile Bottom Nav */}
       <nav className="mobile-bottom-nav">
-        {[[LayoutDashboard,"Dashboard","/student/dashboard"],[CalendarDays,"Schedule","/student/dashboard/schedule"],[ClipboardList,"Homework","/student/dashboard/homework"],[TrendingUp,"Performance","/student/dashboard/performance"],[MoreHorizontal,"More",null]].map(([Icon,label,route]) => (
+        {[
+          [LayoutDashboard, "Home", "/student/dashboard"],
+          [ClipboardList, "Homework", "/student/dashboard/homework"],
+          [Bell, "Notices", "/student/dashboard/notices"],
+          [TrendingUp, "Performance", "/student/dashboard/performance"],
+          [MoreHorizontal, "More", null]
+        ].map(([Icon, label, route]) => (
           <div key={label}
             className={location.pathname === route ? "active" : ""}
             style={{cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:3}}
@@ -240,31 +332,27 @@ export default function Layout({ children }) {
       </nav>
 
       {/* ─── Global Modals ─── */}
-      {backendReady && modal === "search" && (
-        <Modal title="Search" onClose={closeModal}>
-          <input autoFocus className="modal-input" placeholder="Search subjects, homework, notices..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)}/>
-          {searchQuery && (
-            <div className="search-results">
-              {[...subjects.map(s => ({type:"Subject",label:s.name,route:"/student/dashboard/subjects"})),
-                ...allNotices.map(n => ({type:"Notice",label:n.title,route:"/student/dashboard/notices"})),
-                {type:"Page",label:"Attendance",route:"/student/dashboard/attendance"},{type:"Page",label:"Timetable",route:"/student/dashboard/timetable"},
-                {type:"Page",label:"Homework & Assignments",route:"/student/dashboard/homework"},{type:"Page",label:"Exam Schedule",route:"/student/dashboard/exam-schedule"},
-              ].filter(r => r.label.toLowerCase().includes(searchQuery.toLowerCase())).slice(0,8).map((r,i) => (
-                <div className="search-result-item" key={i} onClick={() => { navigate(r.route); closeModal(); setSearchQuery(""); }}>
-                  <span className="result-type">{r.type}</span><span>{r.label}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Modal>
-      )}
-
       {backendReady && modal === "quickaction" && (
         <Modal title="Quick Action" onClose={closeModal}>
           <p className="modal-desc">Jump to a section or launch a task quickly.</p>
           <div className="quick-action-grid">
-            {[["Apply Leave","/student/dashboard/attendance"],["Ask a Doubt","/student/dashboard/doubt-forum"],["View Report Card","/student/dashboard/results"],["Check Homework","/student/dashboard/homework"],["View Timetable","/student/dashboard/timetable"],["Exam Schedule","/student/dashboard/exam-schedule"],["My Notes","/student/dashboard/notes"],["Sports & Clubs","/student/dashboard/sports"],["Fee Management","/student/dashboard/fee-management"],["Bus Tracking","/student/dashboard/transport"]].map(([a,route]) => (
-              <button key={a} className="qa-option" onClick={() => { navigate(route); closeModal(); showToast(`Opening ${a}...`); }}>{a}</button>
+            {[
+              ["📋 Homework", "/student/dashboard/homework"],
+              ["📅 Schedule", "/student/dashboard/schedule"],
+              ["📊 Performance", "/student/dashboard/performance"],
+              ["🎯 Attendance", "/student/dashboard/attendance"],
+              ["📖 Subjects", "/student/dashboard/subjects"],
+              ["📝 Notes", "/student/dashboard/notes"],
+              ["❓ Ask Doubt", "/student/dashboard/doubt-forum"],
+              ["🏆 Results", "/student/dashboard/results"],
+              ["🔔 Notices", "/student/dashboard/notices"],
+              ["💰 Fees", "/student/dashboard/fee-management"],
+              ["🚌 Transport", "/student/dashboard/transport"],
+              ["⚽ Sports", "/student/dashboard/sports"]
+            ].map(([label, route]) => (
+              <button key={label} className="qa-option" onClick={() => { navigate(route); closeModal(); showToast(`Opening ${label.replace(/[^\w\s]/g, '')}...`); }}>
+                {label}
+              </button>
             ))}
           </div>
         </Modal>
@@ -284,12 +372,28 @@ export default function Layout({ children }) {
       {backendReady && modal === "profile" && (
         <Modal title="Student Profile" onClose={closeModal}>
           <div className="profile-modal-content">
-            <div className="profile-avatar-lg">AS</div>
-            <h3>Aarav Sharma</h3>
-            <p>Grade 10-B • Roll No. 24 • CBSE Board</p>
+            <div className="profile-avatar-lg">
+              {userProfile?.firstName?.[0]}{userProfile?.lastName?.[0]}
+            </div>
+            <h3>{userProfile?.firstName} {userProfile?.lastName}</h3>
+            <p>
+              {userProfile?.student?.grade && `Grade ${userProfile.student.grade}`}
+              {userProfile?.student?.section && `-${userProfile.student.section}`}
+              {userProfile?.student?.rollNumber && ` • Roll No. ${userProfile.student.rollNumber}`}
+              {schoolName && ` • ${schoolName}`}
+            </p>
           </div>
           <div className="profile-details">
-            {[["Class","10"],["Section","B"],["Roll No.","24"]].map(([k,v]) => (
+            {[
+              ["Email", userProfile?.email || "N/A"],
+              ["Username", userProfile?.username || "N/A"],
+              ["Role", userProfile?.role || "STUDENT"],
+              ...(userProfile?.student ? [
+                ["Grade", userProfile.student.grade || "N/A"],
+                ["Section", userProfile.student.section || "N/A"],
+                ["Roll No.", userProfile.student.rollNumber || "N/A"]
+              ] : [])
+            ].map(([k, v]) => (
               <div className="profile-row" key={k}><span>{k}</span><strong>{v}</strong></div>
             ))}
           </div>

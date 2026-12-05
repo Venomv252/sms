@@ -11,7 +11,22 @@ router.get("/me", async (req, res, next) => {
     if (req.user.role !== "STUDENT") return res.status(403).json({ message: "Students only" });
     const student = await prisma.student.findUnique({
       where: { userId: req.user.id },
-      include: { attendance: { orderBy: { date: "desc" }, take: 20 }, fees: true, certificates: true },
+      include: { 
+        user: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true
+          }
+        },
+        attendance: { 
+          orderBy: { date: "desc" }, 
+          take: 60 
+        }, 
+        fees: true, 
+        certificates: true 
+      },
     });
     if (!student) return res.status(404).json({ message: "Student profile not found" });
     res.json({ data: student });

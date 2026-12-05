@@ -141,6 +141,7 @@ model User {
   comments       DoubtComment[]
   leaveRequests  LeaveRequest[]
   refreshTokens  RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
 
   @@index([schoolId, role])
   @@map("users")
@@ -159,6 +160,20 @@ model RefreshToken {
   @@index([userId, expiresAt])
   @@index([expiresAt]) // For cleanup job
   @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @unique // SHA-256 hash of the actual reset token
+  expiresAt DateTime // Token expires after 1 hour
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt]) // For cleanup job
+  @@map("password_reset_tokens")
 }
 
 model DirectorSchool {

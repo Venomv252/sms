@@ -836,3 +836,171 @@ button{font-family:inherit;cursor:pointer}
   .exam-next-meta{grid-template-columns:1fr 1fr}
   .hall-ticket{margin-top:18px}
 }
+
+/* ─── Skeleton Loading Styles ─── */
+.skeleton-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.skeleton-line,
+.skeleton-button,
+.skeleton-avatar {
+  background: linear-gradient(
+    90deg,
+    #f0f0f0 0%,
+    #f8f8f8 50%,
+    #f0f0f0 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+.skeleton-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.skeleton-button {
+  border-radius: 18px;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Staggered animation delays for a more natural loading effect */
+.desktop-summary-grid .skeleton-card:nth-child(1) {
+  animation-delay: 0s;
+}
+.desktop-summary-grid .skeleton-card:nth-child(2) {
+  animation-delay: 0.1s;
+}
+.desktop-summary-grid .skeleton-card:nth-child(3) {
+  animation-delay: 0.2s;
+}
+.desktop-summary-grid .skeleton-card:nth-child(4) {
+  animation-delay: 0.3s;
+}
+
+.mobile-summary-grid .skeleton-card:nth-child(1) {
+  animation-delay: 0s;
+}
+.mobile-summary-grid .skeleton-card:nth-child(2) {
+  animation-delay: 0.1s;
+}
+.mobile-summary-grid .skeleton-card:nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+/* Skeleton fade-in animation */
+.skeleton-card {
+  animation: skeleton-fade-in 0.4s ease-out;
+}
+
+@keyframes skeleton-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile skeleton adjustments */
+@media (max-width: 768px) {
+  .skeleton-avatar {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+/* ─── Sidebar Footer & Logout Button ─── */
+.sidebar-footer {
+  padding: 12px;
+  border-top: 1px solid #eee;
+  flex-shrink: 0;
+}
+
+.sidebar-logout-btn {
+  width: 100%;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sidebar-logout-btn:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.15);
+}
+
+.sidebar-logout-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.1);
+}
+
+.sidebar-logout-btn svg {
+  flex-shrink: 0;
+}
+
+/* ─── Mobile Menu Logout Button ─── */
+.mobile-menu-footer {
+  padding: 16px;
+  border-top: 1px solid #eee;
+  margin-top: 16px;
+}
+
+.mobile-logout-btn {
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #fff;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 10px;
+  color: #dc2626;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mobile-logout-btn:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.15);
+}
+
+.mobile-logout-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 1px 3px rgba(220, 38, 38, 0.1);
+}
+
+.mobile-logout-btn svg {
+  flex-shrink: 0;
+}

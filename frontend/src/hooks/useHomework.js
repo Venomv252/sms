@@ -13,7 +13,9 @@ export function useHomework() {
     setLoading(true);
     apiGet("/homework")
       .then((response) => {
-        setHomework(response.data || []);
+        // Handle both response formats: { data: ... } or direct array
+        const homeworkData = response.data || response;
+        setHomework(Array.isArray(homeworkData) ? homeworkData : []);
         setLoading(false);
       })
       .catch((err) => {

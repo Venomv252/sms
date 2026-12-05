@@ -261,4 +261,34 @@ const forceChangePassword = async (req, res, next) => {
   }
 };
 
-export default { register, login, getMe, refresh, logout, changePassword, forceChangePassword };
+const requestPasswordReset = async (req, res, next) => {
+  try {
+    const { identifier } = req.body ?? {};
+    const result = await authService.requestPasswordReset(identifier);
+    
+    // Always return success for security (don't reveal if user exists)
+    res.status(200).json({ 
+      status: "success", 
+      message: "If an account exists with that email or username, you will receive password reset instructions.",
+      data: result
+    });
+  } catch (error) { 
+    next(error); 
+  }
+};
+
+const resetPassword = async (req, res, next) => {
+  try {
+    const { token, newPassword, confirmPassword } = req.body ?? {};
+    await authService.resetPassword(token, newPassword, confirmPassword);
+    
+    res.status(200).json({ 
+      status: "success", 
+      message: "Password reset successfully. You can now log in with your new password." 
+    });
+  } catch (error) { 
+    next(error); 
+  }
+};
+
+export default { register, login, getMe, refresh, logout, changePassword, forceChangePassword, requestPasswordReset, resetPassword };

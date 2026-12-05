@@ -51,8 +51,8 @@ const config = {
       .filter((origin, index, origins) => origins.indexOf(origin) === index),
   },
   rateLimit: {
-    windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 900000,
-    maxRequests: Number(process.env.RATE_LIMIT_MAX_REQUESTS) || 100,
+    windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS) || 900000, // 15 minutes
+    maxRequests: Number(process.env.RATE_LIMIT_MAX_REQUESTS) || 200, // Increased from 100 to 200
     login: {
       // Window: 1 minute (60000ms) to 1 hour (3600000ms)
       windowMs: parsePositiveInt(

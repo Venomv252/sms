@@ -31,13 +31,20 @@ export function useDashboard() {
           apiGet("/notices")
         ]);
 
+        // Extract data from responses (API returns { data: ... })
+        const student = studentRes.data || studentRes;
+        const homework = homeworkRes.data || homeworkRes;
+        const results = resultsRes.data || resultsRes;
+        const schedules = schedulesRes.data || schedulesRes;
+        const notices = noticesRes.data || noticesRes;
+
         setData({
-          student: studentRes,
-          attendance: studentRes.attendance || [],
-          homework: homeworkRes || [],
-          results: resultsRes || [],
-          schedules: schedulesRes || [],
-          notices: noticesRes || []
+          student,
+          attendance: student.attendance || [],
+          homework: Array.isArray(homework) ? homework : [],
+          results: Array.isArray(results) ? results : [],
+          schedules: Array.isArray(schedules) ? schedules : [],
+          notices: Array.isArray(notices) ? notices : []
         });
         
         setLoading(false);
@@ -183,7 +190,14 @@ export function calculateAverageScore(results) {
   if (!results || results.length === 0) return 0;
 
   const totalPercentage = results.reduce((sum, result) => {
-    const percentage = (result.marksObtained / result.totalMarks) * 100;
+    // Handle both formats: 
+    // - New format: theoryMarks + internalMarks as obtained marks
+    // - Old format: marksObtained field
+    const obtained = result.marksObtained !== undefined 
+      ? result.marksObtained 
+      : (result.theoryMarks || 0) + (result.internalMarks || 0);
+    
+    const percentage = (obtained / result.totalMarks) * 100;
     return sum + percentage;
   }, 0);
 
@@ -317,7 +331,8 @@ export function getSubjectPerformance(results) {
   const subjectMap = new Map();
 
   results.forEach(result => {
-    const subject = result.exam?.class?.subject;
+    // Handle both old Result schema and new exam schema
+    const subject = result.subject || result.exam?.class?.subject;
     if (!subject) return;
 
     if (!subjectMap.has(subject.id)) {
@@ -332,12 +347,18 @@ export function getSubjectPerformance(results) {
     }
 
     const subjectData = subjectMap.get(subject.id);
+    
+    // Handle both formats
+    const obtained = result.marksObtained !== undefined 
+      ? result.marksObtained 
+      : (result.theoryMarks || 0) + (result.internalMarks || 0);
+    
     subjectData.scores.push({
-      obtained: result.marksObtained,
+      obtained,
       total: result.totalMarks
     });
     subjectData.totalMarks += result.totalMarks;
-    subjectData.obtainedMarks += result.marksObtained;
+    subjectData.obtainedMarks += obtained;
   });
 
   // Calculate percentages and format

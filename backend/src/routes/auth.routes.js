@@ -9,6 +9,8 @@ const router = Router();
 router.post("/register", authController.register);
 router.post("/login", loginRateLimitMiddleware, authController.login);
 router.post("/refresh", authController.refresh); // No rate limit - automatic token refresh
+router.post("/forgot-password", authController.requestPasswordReset);
+router.post("/reset-password", authController.resetPassword);
 
 // Protected routes
 router.get("/me", auth, authController.getMe);

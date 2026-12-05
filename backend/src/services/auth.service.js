@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import crypto from "crypto";
 import prisma from "../config/prisma.js";
 import config from "../config/config.js";
 import {
@@ -266,4 +267,156 @@ async function forceChangePassword(userId, newPassword, confirmPassword) {
   return true;
 }
 
-export default { register, login, getMe, changePassword, forceChangePassword };
+export default { register, login, getMe, changePassword, forceChangePassword, requestPasswordReset, resetPassword };
+
+/**
+ * Request password reset - generates a reset token and stores it
+ * @param {string} identifier - email or username
+ */
+async function requestPasswordReset(identifier) {
+  if (!identifier) {
+    throw fail("Email or username is required", 400);
+  }
+
+  const normalizedIdentifier = String(identifier).trim().toLowerCase();
+  
+  // Find user by email or username
+  const user = await prisma.user.findFirst({
+    where: {
+      OR: [
+        { email: normalizedIdentifier },
+        { username: normalizedIdentifier },
+      ],
+    },
+    select: {
+      id: true,
+      email: true,
+      username: true,
+      firstName: true,
+      lastName: true,
+    },
+  });
+
+  // For security, don't reveal if user exists or not
+  // Always return success but only send email if user exists
+  if (!user) {
+    // Simulate processing time to prevent timing attacks
+    await new Promise(resolve => setTimeout(resolve, 300));
+    return { success: true };
+  }
+
+  // Generate reset token (cryptographically secure random string)
+  const resetToken = crypto.randomBytes(32).toString('hex');
+  const resetTokenHash = crypto
+    .createHash('sha256')
+    .update(resetToken)
+    .digest('hex');
+
+  // Set expiration to 1 hour from now
+  const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+
+  // Store reset token in database
+  await prisma.passwordResetToken.create({
+    data: {
+      userId: user.id,
+      tokenHash: resetTokenHash,
+      expiresAt,
+    },
+  });
+
+  // In production, you would send an email here
+  // For now, we'll log it (in development) or return it
+  console.log('Password Reset Token for', user.email, ':', resetToken);
+  console.log('Reset URL:', `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password?token=${resetToken}`);
+
+  // TODO: Implement email sending
+  // await sendPasswordResetEmail(user.email, resetToken);
+
+  return { 
+    success: true,
+    // In development, return the token for testing
+    ...(process.env.NODE_ENV === 'development' ? { resetToken } : {}),
+  };
+}
+
+/**
+ * Reset password using reset token
+ * @param {string} token - reset token from email
+ * @param {string} newPassword - new password
+ * @param {string} confirmPassword - password confirmation
+ */
+async function resetPassword(token, newPassword, confirmPassword) {
+  if (!token || !newPassword || !confirmPassword) {
+    throw fail("Token, new password, and confirmation are required", 400);
+  }
+
+  if (newPassword !== confirmPassword) {
+    throw fail("Passwords do not match", 400);
+  }
+
+  // Password strength validation
+  if (typeof newPassword !== "string" || newPassword.length < 8 || newPassword.length > 72) {
+    throw fail("Password must be between 8 and 72 characters", 400);
+  }
+
+  if (!/[A-Z]/.test(newPassword)) {
+    throw fail("Password must contain at least one uppercase letter", 400);
+  }
+  if (!/[a-z]/.test(newPassword)) {
+    throw fail("Password must contain at least one lowercase letter", 400);
+  }
+  if (!/[0-9]/.test(newPassword)) {
+    throw fail("Password must contain at least one number", 400);
+  }
+
+  // Hash the token to look it up
+  const tokenHash = crypto
+    .createHash('sha256')
+    .update(token)
+    .digest('hex');
+
+  // Find the reset token
+  const resetToken = await prisma.passwordResetToken.findUnique({
+    where: { tokenHash },
+    include: { user: true },
+  });
+
+  if (!resetToken) {
+    throw fail("Invalid or expired reset token", 400);
+  }
+
+  // Check if token has expired
+  if (new Date() > resetToken.expiresAt) {
+    // Delete expired token
+    await prisma.passwordResetToken.delete({
+      where: { tokenHash },
+    });
+    throw fail("Reset token has expired. Please request a new password reset.", 400);
+  }
+
+  // Hash new password
+  const passwordHash = await bcrypt.hash(newPassword, config.bcrypt.saltRounds);
+
+  // Update user password and increment token version (invalidate all sessions)
+  await prisma.user.update({
+    where: { id: resetToken.userId },
+    data: {
+      password: passwordHash,
+      mustChangePassword: false,
+      lastPasswordChange: new Date(),
+      tokenVersion: { increment: 1 },
+    },
+  });
+
+  // Delete the used reset token
+  await prisma.passwordResetToken.delete({
+    where: { tokenHash },
+  });
+
+  // Delete all user's refresh tokens (logout from all devices)
+  await prisma.refreshToken.deleteMany({
+    where: { userId: resetToken.userId },
+  });
+
+  return { success: true };
+}

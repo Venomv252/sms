@@ -16,7 +16,9 @@ export function useStudentData() {
     apiGet("/students/me")
       .then((response) => {
         if (mounted) {
-          setStudent(response.data);
+          // Handle both response formats: { data: ... } or direct data
+          const studentData = response.data || response;
+          setStudent(studentData);
           setLoading(false);
         }
       })
@@ -49,7 +51,9 @@ export function useAttendance() {
     apiGet("/attendance")
       .then((response) => {
         if (mounted) {
-          setAttendance(response.data || []);
+          // Handle both response formats: { data: ... } or direct array
+          const attendanceData = response.data || response;
+          setAttendance(Array.isArray(attendanceData) ? attendanceData : []);
           setLoading(false);
         }
       })
@@ -84,8 +88,12 @@ export function useLeaves() {
       apiGet("/leaves/summary")
     ])
       .then(([leavesData, summaryData]) => {
-        setLeaves(leavesData.data || []);
-        setSummary(summaryData.data);
+        // Handle both response formats: { data: ... } or direct data
+        const leaves = leavesData.data || leavesData;
+        const summary = summaryData.data || summaryData;
+        
+        setLeaves(Array.isArray(leaves) ? leaves : []);
+        setSummary(summary);
         setLoading(false);
       })
       .catch((err) => {

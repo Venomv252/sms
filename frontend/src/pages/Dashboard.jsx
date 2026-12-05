@@ -29,9 +29,88 @@ export default function Dashboard({ showToast }) {
   if (loading) {
     return (
       <div className="dashboard">
-        <div style={{ padding: "60px 0", textAlign: "center", color: "#999" }}>
-          <div className="spinner" style={{ margin: "0 auto 16px" }}></div>
-          <p>Loading dashboard...</p>
+        {/* Welcome Card Skeleton */}
+        <section className="welcome-card skeleton-card">
+          <div className="student-info">
+            <div className="skeleton-avatar"></div>
+            <div style={{ flex: 1 }}>
+              <div className="skeleton-line" style={{ width: '200px', height: '24px', marginBottom: '8px' }}></div>
+              <div className="skeleton-line" style={{ width: '300px', height: '14px', marginBottom: '8px' }}></div>
+              <div className="skeleton-line" style={{ width: '250px', height: '14px' }}></div>
+            </div>
+          </div>
+          <div className="welcome-actions">
+            <div className="skeleton-button" style={{ width: '110px', height: '36px' }}></div>
+            <div className="skeleton-button" style={{ width: '130px', height: '36px' }}></div>
+            <div className="skeleton-button" style={{ width: '150px', height: '36px' }}></div>
+          </div>
+        </section>
+
+        {/* Summary Grid Skeleton - Desktop */}
+        <div className="desktop-summary-grid">
+          {[1, 2, 3, 4].map(i => (
+            <div key={i} className="summary-card skeleton-card">
+              <div className="skeleton-line" style={{ width: '100px', height: '12px', marginBottom: '12px' }}></div>
+              <div className="skeleton-line" style={{ width: '80px', height: '32px', marginBottom: '8px' }}></div>
+              <div className="skeleton-line" style={{ width: '120px', height: '14px', marginBottom: '8px' }}></div>
+              <div className="skeleton-line" style={{ width: '90px', height: '12px' }}></div>
+            </div>
+          ))}
+        </div>
+
+        {/* Mobile Summary Skeleton */}
+        <div className="mobile-summary-grid">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="mini-summary skeleton-card">
+              <div className="skeleton-line" style={{ width: '80px', height: '12px', marginBottom: '8px' }}></div>
+              <div className="skeleton-line" style={{ width: '60px', height: '24px', marginBottom: '6px' }}></div>
+              <div className="skeleton-line" style={{ width: '70px', height: '12px' }}></div>
+            </div>
+          ))}
+        </div>
+
+        {/* Mobile Quick Actions Skeleton */}
+        <div className="mobile-quick-actions skeleton-card">
+          <div className="skeleton-line" style={{ width: '120px', height: '16px', marginBottom: '12px' }}></div>
+          <div style={{ display: 'flex', gap: '10px' }}>
+            <div className="skeleton-button" style={{ flex: 1, height: '40px' }}></div>
+            <div className="skeleton-button" style={{ flex: 1, height: '40px' }}></div>
+          </div>
+        </div>
+
+        {/* Mobile Card Skeletons */}
+        <div className="mobile-only">
+          {[1, 2, 3].map(i => (
+            <section key={i} className="mobile-card skeleton-card">
+              <div className="skeleton-line" style={{ width: '150px', height: '18px', marginBottom: '12px' }}></div>
+              <div className="skeleton-line" style={{ width: '100%', height: '120px', marginBottom: '12px' }}></div>
+              <div className="skeleton-line" style={{ width: '80%', height: '14px', marginBottom: '8px' }}></div>
+              <div className="skeleton-line" style={{ width: '60%', height: '14px' }}></div>
+            </section>
+          ))}
+        </div>
+
+        {/* Desktop Grid Skeleton */}
+        <div className="dashboard-grid">
+          <div className="left-column">
+            {[1, 2].map(i => (
+              <section key={i} className="panel skeleton-card">
+                <div className="skeleton-line" style={{ width: '180px', height: '20px', marginBottom: '16px' }}></div>
+                <div className="skeleton-line" style={{ width: '100%', height: '200px', marginBottom: '12px' }}></div>
+                <div className="skeleton-line" style={{ width: '90%', height: '14px', marginBottom: '8px' }}></div>
+                <div className="skeleton-line" style={{ width: '70%', height: '14px' }}></div>
+              </section>
+            ))}
+          </div>
+          <div className="right-column">
+            {[1, 2].map(i => (
+              <section key={i} className="panel skeleton-card">
+                <div className="skeleton-line" style={{ width: '140px', height: '18px', marginBottom: '16px' }}></div>
+                <div className="skeleton-line" style={{ width: '100%', height: '150px', marginBottom: '12px' }}></div>
+                <div className="skeleton-line" style={{ width: '80%', height: '14px' }}></div>
+              </section>
+            ))}
+          </div>
         </div>
       </div>
     );
