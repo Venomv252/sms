@@ -7,7 +7,8 @@ import {
 import {
   Users, DollarSign, Bus, Shield, AlertTriangle, CheckCircle,
   TrendingUp, Bell, ArrowUpRight, ArrowDownRight, MoreHorizontal,
-  Activity, BookOpen, Truck, Heart, Calendar, FileText, Loader
+  Activity, BookOpen, Truck, Heart, Calendar, FileText, Loader,
+  GraduationCap, BarChart3
 } from 'lucide-react';
 
 export default function ManagementCockpit() {

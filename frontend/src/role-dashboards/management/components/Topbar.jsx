@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Bell, ChevronDown, Plus, UserPlus, LogOut } from 'lucide-react';
+import { Menu, Bell, UserPlus, LogOut } from 'lucide-react';
 import AddPrincipalModal from './AddPrincipalModal';
 import { clearApiSession, apiGet } from '../../../api';
 
-export default function Topbar() {
+export default function Topbar({ onMenuToggle }) {
   const [showPrincipalModal, setShowPrincipalModal] = useState(false);
   const [schoolName, setSchoolName] = useState('School');
   const [academicYear, setAcademicYear] = useState('2024-25');
 
   useEffect(() => {
-    // Fetch school info for topbar
     apiGet('/management/dashboard/statistics')
       .then((response) => {
         if (response.data?.school) {
@@ -28,70 +27,62 @@ export default function Topbar() {
     clearApiSession();
     window.location.reload();
   };
+
   return (
     <header className="topbar">
-      {/* Brand */}
-      <div className="topbar-brand">
-        <span style={{ fontSize: 16 }}>🌿</span>
-        <span className="topbar-brand-text">{schoolName}</span>
+      <button className="mobile-menu-btn" onClick={onMenuToggle} aria-label="Toggle menu">
+        <Menu size={20} />
+      </button>
+
+      <div className="topbar-logo">
+        <div className="logo-icon">🌿</div>
+        <div>
+          <div>{schoolName}</div>
+          <div className="logo-sub">Management Portal</div>
+        </div>
       </div>
 
-      {/* Campus — hidden on mobile via CSS */}
-      <div className="topbar-campus">
-        <span style={{ fontSize: 10 }}>🏫</span>
-        <span>{schoolName} Main Campus</span>
-        <ChevronDown size={11} />
+      <div className="topbar-module">
+        <div className="module-title">Institutional Management Office</div>
+        <div className="module-sub">Central Administration &amp; Governance</div>
       </div>
 
-      {/* AY badge — hidden on mobile via CSS */}
-      <div className="topbar-badge">📅 AY {academicYear}</div>
-
-      {/* Search */}
-      <div className="topbar-search">
-        <Search size={12} className="topbar-search-icon" />
-        <input placeholder="Search students, staff, tickets, circulars…" />
+      <div className="topbar-badges">
+        <span className="badge badge-blue">AY {academicYear}</span>
+        <span className="badge badge-green">🏫 Main Campus</span>
       </div>
 
       <div className="topbar-spacer" />
 
-      {/* Add Principal Button */}
-      <button
-        className="btn btn-primary btn-sm"
-        onClick={() => setShowPrincipalModal(true)}
-        title="Add Principal"
-      >
-        <UserPlus size={13} />
-        <span className="hide-mobile">Add Principal</span>
-      </button>
-
-      {/* Action */}
-      <button className="btn-action">
-        <Plus size={13} />
-        <span className="btn-action-text">Management Action</span>
-      </button>
-
-      {/* Bell */}
-      <button className="topbar-icon-btn" aria-label="Notifications">
-        <Bell size={14} />
-        <span className="notification-dot" />
-      </button>
-
-      {/* Avatar */}
-      <div className="topbar-avatar" title="Management Dashboard">
-        MD
+      <div className="topbar-actions">
+        <button className="btn btn-primary btn-sm" onClick={() => setShowPrincipalModal(true)}>
+          <UserPlus size={14} />
+          <span>Add Principal</span>
+        </button>
+        <button style={{ background: 'none', border: 'none', cursor: 'pointer', position: 'relative', padding: '4px' }}>
+          <Bell size={18} color="var(--gray-600)" />
+          <span style={{
+            position: 'absolute', top: 0, right: 0,
+            width: 8, height: 8, background: 'var(--danger)',
+            borderRadius: '50%', border: '2px solid #fff'
+          }} />
+        </button>
+        <div className="topbar-user">
+          <div className="avatar avatar-blue">MD</div>
+          <div className="user-info">
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--gray-800)' }}>Management</div>
+            <div style={{ fontSize: 10, color: 'var(--gray-500)' }}>Director</div>
+          </div>
+          <button
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px' }}
+            onClick={handleSignOut}
+            title="Sign Out"
+          >
+            <LogOut size={14} color="var(--gray-400)" />
+          </button>
+        </div>
       </div>
 
-      {/* Sign Out */}
-      <button
-        className="topbar-icon-btn"
-        onClick={handleSignOut}
-        title="Sign Out"
-        aria-label="Sign Out"
-      >
-        <LogOut size={14} />
-      </button>
-
-      {/* Add Principal Modal */}
       <AddPrincipalModal
         isOpen={showPrincipalModal}
         onClose={() => setShowPrincipalModal(false)}

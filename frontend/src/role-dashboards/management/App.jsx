@@ -1,6 +1,6 @@
 import "./index.css";
-import React from 'react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import React, { useState } from 'react';
+import { Routes, Route } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import BottomNav from './components/BottomNav';
@@ -23,15 +23,14 @@ import MedicalInfirmary from './pages/MedicalInfirmary';
 import EmergencyServices from './pages/EmergencyServices';
 import ParentInquiries from './pages/ParentInquiries';
 
-function AppLayout() {
+export default function App() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   return (
-    <div className="layout">
-      {/* Desktop sidebar — hidden on mobile via CSS */}
-      <Sidebar />
-
+    <div className="app-layout">
+      <Topbar onMenuToggle={() => setSidebarOpen(o => !o)} />
       <div className="main-content">
-        <Topbar />
-
+        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         <main className="page-content">
           <Routes>
             <Route path="/"                  element={<ManagementCockpit />} />
@@ -54,18 +53,7 @@ function AppLayout() {
             <Route path="/parent-inquiries"  element={<ParentInquiries />} />
           </Routes>
         </main>
-
-        {/* Mobile bottom navigation — hidden on desktop via CSS */}
-        <BottomNav />
       </div>
     </div>
-  );
-}
-
-export default function App() {
-  return (
-    <MemoryRouter>
-      <AppLayout />
-    </MemoryRouter>
   );
 }
