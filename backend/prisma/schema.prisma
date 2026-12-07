@@ -123,6 +123,7 @@ model School {
   academicEvents AcademicEvent[]
   inventoryItems InventoryItem[]
   auditLogs AuditLog[]
+  platformIssues PlatformIssue[]
   buses Bus[]
   admissionApplications AdmissionApplication[]
 
@@ -1328,4 +1329,65 @@ model InvoiceItem {
 
   @@index([invoiceId])
   @@map("invoice_items")
+}
+
+
+// Platform-wide operational notifications shown to Super Administrators.
+model PlatformNotification {
+  id        String   @id @default(uuid())
+  title     String
+  message   String
+  type      String   @default("INFO") // INFO, SUCCESS, WARNING, ERROR
+  isRead    Boolean  @default(false)
+  createdBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isRead, createdAt])
+  @@map("platform_notifications")
+}
+
+// Persistent key/value configuration owned by the platform Super Admin.
+model PlatformSetting {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       Json
+  category    String   @default("GENERAL")
+  description String?
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+  @@map("platform_settings")
+}
+
+// Centralized backend issue log. School is optional for platform-level failures.
+model PlatformIssue {
+  id            String   @id @default(uuid())
+  title         String
+  message       String
+  module        String?
+  errorCode     String?
+  severity      String   @default("HIGH") // LOW, MEDIUM, HIGH, CRITICAL
+  status        String   @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED, IGNORED
+  requestMethod String?
+  requestPath   String?
+  statusCode    Int?
+  userId        String?
+  userRole      String?
+  schoolId      String?
+  metadata      Json?
+  resolution    String?
+  resolvedBy    String?
+  resolvedAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  school School? @relation(fields: [schoolId], references: [id], onDelete: SetNull)
+
+  @@index([status, severity, createdAt])
+  @@index([schoolId, createdAt])
+  @@index([module, createdAt])
+  @@map("platform_issues")
 }

@@ -1420,6 +1420,20 @@
   line-height: 1.45;
 }
 
+.login-page .login-success {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px solid #a8e2bd;
+  border-radius: var(--radius-sm);
+  background: #e8f8ef;
+  color: #1a5c3a;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 .login-page .signin-btn:disabled {
   opacity: 0.72;
   cursor: wait;

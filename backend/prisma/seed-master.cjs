@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const { execSync } = require('child_process');
 const path = require('path');
 
@@ -59,19 +61,4 @@ console.log('  • 1200 Students (across 12 grades, 4 sections each)');
 console.log('  ────────────────');
 console.log('  • TOTAL: 1976 Users\n');
 
-console.log('🔑 Quick Login Credentials:');
-console.log('┌─────────────┬──────────────────────────────────────┬──────────────┐');
-console.log('│ Role        │ Email/Username                       │ Password     │');
-console.log('├─────────────┼──────────────────────────────────────┼──────────────┤');
-console.log('│ Super Admin │ superadmin@sms.com / superadmin      │ password123  │');
-console.log('│ Director    │ director@springfield-school.com      │ password123  │');
-console.log('│ Principal   │ principal@springfield-school.com     │ password123  │');
-console.log('│ Accountant  │ accountant.michael@...               │ password123  │');
-console.log('│ Teacher     │ teacher.james1@...                   │ password123  │');
-console.log('│ Driver      │ driver.rajesh@...                    │ password123  │');
-console.log('│ Staff       │ staff.robert@...                     │ password123  │');
-console.log('│ Parent      │ parent1@... / parent1                │ password123  │');
-console.log('│ Student     │ student1@... / student1              │ password123  │');
-console.log('└─────────────┴──────────────────────────────────────┴──────────────┘');
-console.log('\n✨ Your database is ready to use!\n');
-
+console.log('\nDemo school-user accounts were seeded. Super Admin credentials are provisioned separately from environment variables.\n');

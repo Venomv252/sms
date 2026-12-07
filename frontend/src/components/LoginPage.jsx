@@ -336,6 +336,23 @@ function RightPanel({ onLoginSuccess }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+
+  // Check for password change success message on mount
+  React.useEffect(() => {
+    const message = sessionStorage.getItem('sms_password_change_success');
+    if (message) {
+      setSuccessMessage(message);
+      sessionStorage.removeItem('sms_password_change_success');
+      
+      // Auto-hide success message after 10 seconds
+      const timer = setTimeout(() => {
+        setSuccessMessage('');
+      }, 10000);
+      
+      return () => clearTimeout(timer);
+    }
+  }, []);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -375,6 +392,13 @@ function RightPanel({ onLoginSuccess }) {
         </div>
 
         <form className="login-auth-form" onSubmit={handleSubmit}>
+          {successMessage && (
+            <div className="login-success" role="status">
+              <IconCheck />
+              <span>{successMessage}</span>
+            </div>
+          )}
+
           <div className="form-group">
             <label className="form-label" htmlFor="login-username">
               Username

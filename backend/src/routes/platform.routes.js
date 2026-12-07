@@ -1,4 +1,6 @@
 import { Router } from "express";
+import os from "node:os";
+import { monitorEventLoopDelay } from "node:perf_hooks";
 import bcrypt from "bcrypt";
 import { randomBytes, randomInt } from "node:crypto";
 import prisma from "../config/prisma.js";
@@ -7,6 +9,9 @@ import config from "../config/config.js";
 
 const router = Router();
 router.use(auth);
+
+const eventLoopMonitor = monitorEventLoopDelay({ resolution: 20 });
+eventLoopMonitor.enable();
 
 // ============================================================
 // SUPER ADMIN: DASHBOARD STATS (OPTIMIZED)
@@ -840,6 +845,10 @@ router.post("/directors", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
 
 router.post("/schools", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
   try {
+    const onboardingSetting = await prisma.platformSetting.findUnique({ where: { key: "allowNewSchools" } });
+    if (onboardingSetting?.value === false) {
+      return res.status(403).json({ message: "New school creation is disabled in Platform Settings." });
+    }
     const { name, code, address = "" } = req.body ?? {};
 
     if (typeof name !== "string" || !name.trim()) {
@@ -3200,5 +3209,283 @@ router.delete(
     }
   }
 );
+
+
+// ============================================================
+// SUPER ADMIN: PLATFORM NOTIFICATIONS
+// ============================================================
+
+router.get("/superadmin/notifications", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
+  try {
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 30));
+    const where = req.query.unreadOnly === "true" ? { isRead: false } : {};
+    const [notifications, total, unreadCount] = await Promise.all([
+      prisma.platformNotification.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * limit, take: limit }),
+      prisma.platformNotification.count({ where }),
+      prisma.platformNotification.count({ where: { isRead: false } }),
+    ]);
+    res.json({ data: { notifications, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }, unreadCount } });
+  } catch (error) { next(error); }
+});
+
+router.post("/superadmin/notifications", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
+  try {
+    const title = String(req.body?.title || "").trim();
+    const message = String(req.body?.message || "").trim();
+    const type = String(req.body?.type || "INFO").toUpperCase();
+    if (!title || title.length > 140) return res.status(400).json({ message: "Title is required and must be at most 140 characters." });
+    if (!message || message.length > 4000) return res.status(400).json({ message: "Message is required and must be at most 4000 characters." });
+    if (!["INFO", "SUCCESS", "WARNING", "ERROR"].includes(type)) return res.status(400).json({ message: "Invalid notification type." });
+    const notification = await prisma.platformNotification.create({ data: { title, message, type, createdBy: req.user.id } });
+    res.status(201).json({ data: notification });
+  } catch (error) { next(error); }
+});
+
+router.patch("/superadmin/notifications/:id/read", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
+  try {
+    if (typeof req.body?.isRead !== "boolean") return res.status(400).json({ message: "isRead must be a boolean." });
+    const notification = await prisma.platformNotification.update({
+      where: { id: req.params.id },
+      data: { isRead: req.body.isRead },
+    });
+    res.json({ data: notification });
+  } catch (error) { next(error); }
+});
+
+router.delete("/superadmin/notifications/:id", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
+  try {
+    await prisma.platformNotification.delete({ where: { id: req.params.id } });
+    res.json({ message: "Notification deleted." });
+  } catch (error) { next(error); }
+});
+
+// ============================================================
+// SUPER ADMIN: PLATFORM SETTINGS
+// ============================================================
+
+const DEFAULT_PLATFORM_SETTINGS = [
+  { key: "platformName", value: "SchoolERP", category: "GENERAL", description: "Name displayed across the platform." },
+  { key: "allowNewSchools", value: true, category: "OPERATIONS", description: "Controls whether new school tenants can be created." },
+];
+
+router.get("/superadmin/settings", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
+  try {
+    await Promise.all(DEFAULT_PLATFORM_SETTINGS.map((setting) => prisma.platformSetting.upsert({
+      where: { key: setting.key },
+      update: {},
+      create: setting,
+    })));
+    const settings = await prisma.platformSetting.findMany({ orderBy: [{ category: "asc" }, { key: "asc" }] });
+    res.json({ data: { settings } });
+  } catch (error) { next(error); }
+});
+
+router.put("/superadmin/settings/:key", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
+  try {
+    const key = String(req.params.key || "");
+    const value = req.body?.value;
+    const definition = DEFAULT_PLATFORM_SETTINGS.find((item) => item.key === key);
+    if (!definition) return res.status(404).json({ message: "Unknown platform setting." });
+    if (typeof value !== typeof definition.value) return res.status(400).json({ message: `Invalid value type for ${key}.` });
+    if (key === "platformName" && (!value.trim() || value.length > 100)) return res.status(400).json({ message: "Platform name must contain 1–100 characters." });
+    const setting = await prisma.platformSetting.upsert({
+      where: { key },
+      update: { value, updatedBy: req.user.id },
+      create: { ...definition, value, updatedBy: req.user.id },
+    });
+    res.json({ data: setting });
+  } catch (error) { next(error); }
+});
+
+// ============================================================
+// SUPER ADMIN: CENTRAL ISSUE TRACKING
+// ============================================================
+
+router.get("/superadmin/issues", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
+  try {
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 25));
+    const where = {};
+    if (["OPEN", "IN_PROGRESS", "RESOLVED", "IGNORED"].includes(req.query.status)) where.status = req.query.status;
+    if (["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(req.query.severity)) where.severity = req.query.severity;
+    if (req.query.search) {
+      const search = String(req.query.search).trim().slice(0, 120);
+      where.OR = [
+        { title: { contains: search, mode: "insensitive" } },
+        { message: { contains: search, mode: "insensitive" } },
+        { module: { contains: search, mode: "insensitive" } },
+        { errorCode: { contains: search, mode: "insensitive" } },
+        { requestPath: { contains: search, mode: "insensitive" } },
+        { school: { is: { name: { contains: search, mode: "insensitive" } } } },
+      ];
+    }
+    const [issues, total, counts] = await Promise.all([
+      prisma.platformIssue.findMany({ where, include: { school: { select: { id: true, name: true, code: true } } }, orderBy: { createdAt: "desc" }, skip: (page - 1) * limit, take: limit }),
+      prisma.platformIssue.count({ where }),
+      prisma.platformIssue.groupBy({ by: ["status"], _count: { _all: true } }),
+    ]);
+    res.json({ data: { issues, pagination: { page, limit, total, totalPages: Math.ceil(total / limit) }, counts: Object.fromEntries(counts.map((item) => [item.status, item._count._all])) } });
+  } catch (error) { next(error); }
+});
+
+router.patch("/superadmin/issues/:id", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
+  try {
+    const { status, severity, resolution } = req.body || {};
+    const data = {};
+    if (status !== undefined) {
+      if (!["OPEN", "IN_PROGRESS", "RESOLVED", "IGNORED"].includes(status)) return res.status(400).json({ message: "Invalid issue status." });
+      data.status = status;
+      data.resolvedAt = status === "RESOLVED" ? new Date() : null;
+      data.resolvedBy = status === "RESOLVED" ? req.user.id : null;
+    }
+    if (severity !== undefined) {
+      if (!["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(severity)) return res.status(400).json({ message: "Invalid issue severity." });
+      data.severity = severity;
+    }
+    if (resolution !== undefined) {
+      if (typeof resolution !== "string" || resolution.length > 4000) return res.status(400).json({ message: "Resolution must be a string of at most 4000 characters." });
+      data.resolution = resolution.trim();
+    }
+    if (!Object.keys(data).length) return res.status(400).json({ message: "No valid issue updates supplied." });
+    const issue = await prisma.platformIssue.update({ where: { id: req.params.id }, data, include: { school: { select: { id: true, name: true, code: true } } } });
+    res.json({ data: issue });
+  } catch (error) { next(error); }
+});
+
+
+// ============================================================
+// SUPER ADMIN: SYSTEM HEALTH (AUTHENTICATED OPERATIONAL METRICS)
+// ============================================================
+router.get("/superadmin/system-health", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
+  const startedAt = performance.now();
+  try {
+    let database = { status: "ok", responseTimeMs: null };
+    try {
+      const dbStartedAt = performance.now();
+      await prisma.$queryRaw`SELECT 1`;
+      database.responseTimeMs = Math.round((performance.now() - dbStartedAt) * 100) / 100;
+    } catch (dbError) {
+      database = { status: "error", responseTimeMs: Math.round((performance.now() - startedAt) * 100) / 100 };
+    }
+
+    const memory = process.memoryUsage();
+    const cpuUsage = process.cpuUsage();
+    const totalMemory = os.totalmem();
+    const freeMemory = os.freemem();
+    const p95EventLoopDelay = eventLoopMonitor.percentile(95) / 1e6;
+    eventLoopMonitor.reset();
+    let issueCounts = { open: null, lastHour: null, last24Hours: null };
+    if (database.status === "ok") {
+      const sinceHour = new Date(Date.now() - 60 * 60 * 1000);
+      const sinceDay = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const [open, lastHour, last24Hours] = await Promise.all([
+        prisma.platformIssue.count({ where: { status: "OPEN" } }),
+        prisma.platformIssue.count({ where: { createdAt: { gte: sinceHour } } }),
+        prisma.platformIssue.count({ where: { createdAt: { gte: sinceDay } } }),
+      ]);
+      issueCounts = { open, lastHour, last24Hours };
+    }
+
+    res.status(200).json({
+      data: {
+        overallStatus: database.status === "ok" ? "healthy" : "degraded",
+        api: { status: "ok", uptimeSeconds: Math.floor(process.uptime()), responseTimeMs: Math.round((performance.now() - startedAt) * 100) / 100, nodeVersion: process.version, environment: process.env.NODE_ENV || "development" },
+        database,
+        process: {
+          memoryRssBytes: memory.rss,
+          heapUsedBytes: memory.heapUsed,
+          heapTotalBytes: memory.heapTotal,
+          eventLoopP95DelayMs: Number.isFinite(p95EventLoopDelay) ? Math.round(p95EventLoopDelay * 100) / 100 : null,
+          cpuUserTimeMs: Math.round(cpuUsage.user / 1000),
+          cpuSystemTimeMs: Math.round(cpuUsage.system / 1000),
+        },
+        issues: issueCounts,
+        host: {
+          cpuCores: os.cpus().length,
+          loadAverage: os.loadavg(),
+          totalMemoryBytes: totalMemory,
+          freeMemoryBytes: freeMemory,
+          memoryUsedPercent: totalMemory ? Math.round(((totalMemory - freeMemory) / totalMemory) * 1000) / 10 : null,
+        },
+        checkedAt: new Date().toISOString(),
+      },
+    });
+  } catch (error) { next(error); }
+});
+
+// ============================================================
+// SUPER ADMIN: PLATFORM ANALYTICS (DATE-RANGE AGGREGATES)
+// ============================================================
+router.get("/superadmin/analytics", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
+  try {
+    const now = new Date();
+    const defaultFrom = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11, 1));
+    const defaultTo = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
+    const parseDate = (value, fallback, label) => {
+      if (!value) return fallback;
+      const date = new Date(`${value}T00:00:00.000Z`);
+      if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        const error = new Error(`${label} must use YYYY-MM-DD format.`);
+        error.statusCode = 400;
+        throw error;
+      }
+      return date;
+    };
+    const fromDate = parseDate(req.query.from, defaultFrom, "from");
+    const toDate = parseDate(req.query.to, defaultTo, "to");
+    const toExclusive = new Date(toDate);
+    toExclusive.setUTCDate(toExclusive.getUTCDate() + 1);
+    if (fromDate > toDate) {
+      const error = new Error("The start date must be on or before the end date.");
+      error.statusCode = 400;
+      throw error;
+    }
+    if ((toExclusive - fromDate) / 86400000 > 731) {
+      const error = new Error("Analytics date range cannot exceed 24 months.");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const [totalSchools, totalUsers, totalStudents, roleGroups, schoolRows, studentRows, feeRows, feeTotals] = await Promise.all([
+      prisma.school.count(),
+      prisma.user.count(),
+      prisma.student.count(),
+      prisma.user.groupBy({ by: ["role"], _count: { _all: true } }),
+      prisma.$queryRaw`SELECT TO_CHAR(DATE_TRUNC('month', "createdAt"), 'YYYY-MM') AS month, COUNT(*)::int AS count FROM schools WHERE "createdAt" >= ${fromDate} AND "createdAt" < ${toExclusive} GROUP BY 1 ORDER BY 1`,
+      prisma.$queryRaw`SELECT TO_CHAR(DATE_TRUNC('month', "createdAt"), 'YYYY-MM') AS month, COUNT(*)::int AS count FROM students WHERE "createdAt" >= ${fromDate} AND "createdAt" < ${toExclusive} GROUP BY 1 ORDER BY 1`,
+      prisma.$queryRaw`SELECT TO_CHAR(DATE_TRUNC('month', COALESCE("paymentDate", "createdAt")), 'YYYY-MM') AS month, SUM(CASE WHEN status = 'PAID' THEN amount ELSE 0 END)::numeric AS collected, SUM(CASE WHEN status IN ('PENDING', 'PARTIAL', 'OVERDUE') THEN amount ELSE 0 END)::numeric AS outstanding FROM fee_payments WHERE COALESCE("paymentDate", "createdAt") >= ${fromDate} AND COALESCE("paymentDate", "createdAt") < ${toExclusive} GROUP BY 1 ORDER BY 1`,
+      prisma.feePayment.aggregate({
+        where: { OR: [{ paymentDate: { gte: fromDate, lt: toExclusive } }, { paymentDate: null, createdAt: { gte: fromDate, lt: toExclusive } }] },
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const schoolMap = new Map(schoolRows.map((row) => [row.month, Number(row.count)]));
+    const studentMap = new Map(studentRows.map((row) => [row.month, Number(row.count)]));
+    const feeMap = new Map(feeRows.map((row) => [row.month, { collected: Number(row.collected || 0), outstanding: Number(row.outstanding || 0) }]));
+    const monthly = [];
+    const cursor = new Date(Date.UTC(fromDate.getUTCFullYear(), fromDate.getUTCMonth(), 1));
+    const lastMonth = new Date(Date.UTC(toDate.getUTCFullYear(), toDate.getUTCMonth(), 1));
+    while (cursor <= lastMonth) {
+      const month = `${cursor.getUTCFullYear()}-${String(cursor.getUTCMonth() + 1).padStart(2, "0")}`;
+      const fees = feeMap.get(month) || { collected: 0, outstanding: 0 };
+      monthly.push({ month, schoolsCreated: schoolMap.get(month) || 0, studentsAdmitted: studentMap.get(month) || 0, feesCollected: fees.collected, feesOutstanding: fees.outstanding });
+      cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+    }
+
+    const roles = Object.fromEntries(roleGroups.map((item) => [item.role, item._count._all]));
+    res.json({
+      data: {
+        range: { from: fromDate.toISOString().slice(0, 10), to: toDate.toISOString().slice(0, 10) },
+        totals: { schools: totalSchools, users: totalUsers, students: totalStudents, feeTransactions: feeTotals._count._all, feeAmountInRange: Number(feeTotals._sum.amount || 0) },
+        roles,
+        monthly,
+      },
+    });
+  } catch (error) { next(error); }
+});
+
 
 export default router;

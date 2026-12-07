@@ -208,7 +208,7 @@ For local development with a new migration workflow, use `npx prisma migrate dev
 
 ### Demo seed accounts
 
-Only in `development` or `test`, `npm run db:seed` creates demo accounts. The demo password remains `ChangeMe123!`; change it immediately and never run the seed in production. Demo usernames: `admin`, `principal`, `management`, `accountant`, `driver`, `teacher`, `student`, `parent`.
+`npm run db:seed` runs the small local demo dataset. It first invokes the separate environment-based Super Admin provisioning flow (`SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_USERNAME`, and `SUPER_ADMIN_INITIAL_PASSWORD`). The remaining demo school accounts use sample credentials for local testing only. Never run demo seeds in production or reuse demo credentials for real users. See `SUPERADMIN_SETUP.md` for initial provisioning and one-time rotation of an existing Super Admin credential.
 
 ### Production deployment checklist
 

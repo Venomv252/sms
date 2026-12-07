@@ -11,10 +11,10 @@
     "db:deploy": "prisma migrate deploy",
     "db:status": "prisma migrate status",
     "db:seed": "prisma db seed",
-    "db:seed:superadmin": "node prisma/seed-superadmin.js",
-    "db:seed:all-roles": "node prisma/seed-all-roles.js",
-    "db:seed:full": "node prisma/seed-master.js",
-    "db:seed:school": "node prisma/seed-full-school-300.js",
+    "db:seed:superadmin": "node prisma/seed-01-superadmin.cjs",
+    "db:seed:all-roles": "node prisma/seed-all.cjs",
+    "db:seed:full": "node prisma/seed-master.cjs",
+    "db:seed:school": "node prisma/seed-small.cjs",
     "db:reset": "node prisma/reset-db.js",
     "db:studio": "prisma studio",
     "setup-and-start": "npm install && npm run db:generate && npm run db:deploy && npm start"
@@ -43,6 +43,6 @@
     "minimatch": "^11.0.1"
   },
   "prisma": {
-    "seed": "node prisma/seed.js"
+    "seed": "node prisma/seed-small.cjs"
   }
 }

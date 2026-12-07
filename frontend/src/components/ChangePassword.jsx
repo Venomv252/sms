@@ -1,16 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Lock, Eye, EyeOff, Check, X, AlertCircle } from 'lucide-react';
-import { apiPost, clearApiSession } from '../api.js';
+import { apiPost } from '../api.js';
 
 /**
  * Change Password Component
  * Handles both mandatory and normal password changes
  * @param {boolean} mandatory - If true, shows mandatory change flow (no current password required)
+ * @param {function} onCancel - Optional callback for cancel button (used when embedded in Settings)
  */
-export default function ChangePassword({ mandatory = false }) {
-  const navigate = useNavigate();
-  
+export default function ChangePassword({ mandatory = false, onCancel }) {
   const [formData, setFormData] = useState({
     currentPassword: '',
     newPassword: '',
@@ -103,17 +101,19 @@ export default function ChangePassword({ mandatory = false }) {
         ? { newPassword: formData.newPassword, confirmPassword: formData.confirmPassword }
         : { currentPassword: formData.currentPassword, newPassword: formData.newPassword };
       
+      // Wait for backend confirmation
       await apiPost(endpoint, payload);
       
+      // Password updated successfully in backend
       setSuccess(true);
+      
+      // Store success message in sessionStorage to survive the logout
+      sessionStorage.setItem('sms_password_change_success', 'Password updated successfully. Please log in with your new password.');
       
       // Clear session and redirect to login after 2 seconds
       setTimeout(() => {
-        clearApiSession();
-        navigate('/login', { 
-          replace: true,
-          state: { message: 'Password changed successfully. Please log in with your new password.' }
-        });
+        // Trigger the app-wide session cleanup mechanism
+        window.dispatchEvent(new Event('sms:session-expired'));
       }, 2000);
       
     } catch (err) {
@@ -306,7 +306,7 @@ export default function ChangePassword({ mandatory = false }) {
             {!mandatory && (
               <button
                 type="button"
-                onClick={() => navigate(-1)}
+                onClick={onCancel || (() => window.history.back())}
                 style={styles.cancelButton}
                 disabled={loading}
               >

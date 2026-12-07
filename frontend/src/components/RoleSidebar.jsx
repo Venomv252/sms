@@ -43,8 +43,32 @@ export default function RoleSidebar({
     window.dispatchEvent(new Event('sms:session-expired'));
   };
 
+  // Handle Escape key to close mobile nav
+  React.useEffect(() => {
+    const handleEscape = (e) => {
+      if (e.key === 'Escape' && mobileNav) {
+        setMobileNav(false);
+      }
+    };
+
+    if (mobileNav) {
+      document.addEventListener('keydown', handleEscape);
+      // Prevent body scroll when mobile nav is open
+      document.body.style.overflow = 'hidden';
+    }
+
+    return () => {
+      document.removeEventListener('keydown', handleEscape);
+      document.body.style.overflow = '';
+    };
+  }, [mobileNav, setMobileNav]);
+
   return (
-    <aside className={`platform-sidebar ${mobileNav ? "is-open" : ""}`}>
+    <aside 
+      className={`platform-sidebar ${mobileNav ? "is-open" : ""}`}
+      role="navigation"
+      aria-label="Main navigation"
+    >
       <div className="platform-brand">
         <div className="platform-brand-icon">
           {BrandIcon && <BrandIcon />}
@@ -58,6 +82,7 @@ export default function RoleSidebar({
         <button
           className="platform-close-nav"
           onClick={() => setMobileNav(false)}
+          aria-label="Close navigation menu"
         >
           <X />
         </button>

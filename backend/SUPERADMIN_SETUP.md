@@ -1,111 +1,56 @@
 # Super Admin Account Setup
 
-## 🔑 Super Admin Credentials
+Super Admin credentials are provisioned from backend environment variables. No default email, username, or password is embedded in the source code.
 
+## 1. Configure the backend environment
+
+Add the following values to `backend/.env` for local development, or to the backend deployment's secret/environment-variable settings in production:
+
+```env
+SUPER_ADMIN_EMAIL=owner@yourdomain.com
+SUPER_ADMIN_USERNAME=platform-owner
+SUPER_ADMIN_INITIAL_PASSWORD=replace-with-a-unique-secret-at-least-16-characters
+SUPER_ADMIN_ROTATE_CREDENTIALS=false
 ```
-Username: superadmin
-Email: superadmin@school.com
-Password: ChangeMe123!
-Role: SUPER_ADMIN
-```
 
-## 📝 How to Create the Super Admin Account
+Use a unique password of at least 16 characters and no more than 72 UTF-8 bytes. The username must be 4–30 lowercase letters, numbers, dots, underscores, or hyphens. Do not commit `.env` or production secrets to Git.
 
-### Option 1: Run the dedicated seed script (Recommended)
+## 2. Provision the account
+
+Run from the backend directory:
 
 ```bash
-cd sms/backend
 npm run db:seed:superadmin
 ```
 
-This will create or update the super admin account with the credentials above.
+The script:
+- Creates the first Super Admin when none exists.
+- Does not silently replace credentials when an account already exists.
+- Sets `mustChangePassword=true`, requiring a password change after first login.
+- Uses bcrypt hashing and never prints the password.
 
-### Option 2: Use Prisma Studio to verify
+## 3. Rotate an existing Super Admin credential
 
-After running the seed script, verify the account was created:
+If an older seeded Super Admin account already exists, configure the intended email, username, and new password, then set:
+
+```env
+SUPER_ADMIN_ROTATE_CREDENTIALS=true
+```
+
+Run `npm run db:seed:superadmin` once. The script updates the existing Super Admin account, increments its token version, deletes stored refresh-token sessions, and forces a password change at next login. Any already-issued access token remains valid until its expiry. Immediately set `SUPER_ADMIN_ROTATE_CREDENTIALS=false` again.
+
+If multiple Super Admin accounts exist, or the requested email/username belongs to a non-Super Admin account, the script stops and requires manual reconciliation rather than guessing which account to change.
+
+## 4. Verify
+
+Use Prisma Studio if needed:
 
 ```bash
 npm run db:studio
 ```
 
-Then navigate to the `User` table and look for:
-- Username: `superadmin`
-- Role: `SUPER_ADMIN`
+Verify that the intended user has role `SUPER_ADMIN` and `mustChangePassword=true`. Do not share credentials or database connection strings in support messages.
 
-## 🚀 Quick Start
+## Demo data
 
-1. **Navigate to backend directory:**
-   ```bash
-   cd E:\SMS-CLEAN\sms\backend
-   ```
-
-2. **Run the super admin seed:**
-   ```bash
-   npm run db:seed:superadmin
-   ```
-
-3. **Start the backend server:**
-   ```bash
-   npm run dev
-   ```
-
-4. **Login with:**
-   - Username: `superadmin`
-   - Password: `ChangeMe123!`
-
-## 📋 Available Seed Scripts
-
-| Command | Description |
-|---------|-------------|
-| `npm run db:seed` | Basic demo seed (default) |
-| `npm run db:seed:superadmin` | **Create superadmin account** |
-| `npm run db:seed:all-roles` | All roles test data |
-| `npm run db:seed:full` | Full school with 1200 students |
-| `npm run db:seed:school` | Full school with 300 students |
-| `npm run db:reset` | Reset database (clears all data) |
-| `npm run db:studio` | Open Prisma Studio |
-
-## ⚠️ Important Notes
-
-1. **Environment Restriction:** The seed script only runs in `development` or `test` environments
-2. **Password Security:** Change the password after first login in production
-3. **Platform Level:** Super Admin has no `schoolId` - full platform access
-4. **Idempotent:** Running the seed multiple times is safe (uses upsert)
-
-## 🔄 Reset and Reseed
-
-If you need to start fresh:
-
-```bash
-# Reset the database (WARNING: Deletes all data)
-npm run db:reset
-
-# Create super admin account
-npm run db:seed:superadmin
-
-# Optionally add more data
-npm run db:seed:all-roles
-```
-
-## 🐛 Troubleshooting
-
-### "SECURITY ERROR: Seed script blocked"
-Make sure your `.env` file has:
-```
-NODE_ENV=development
-```
-
-### "User already exists"
-The script uses `upsert` so it will update the existing user. This is safe to run multiple times.
-
-### Cannot login with superadmin
-1. Verify the account exists in Prisma Studio
-2. Check the password is exactly: `ChangeMe123!` (case-sensitive)
-3. Use username `superadmin` (not email) if that's what the login form expects
-
-## 📞 Support
-
-For issues, check:
-- Backend logs: `npm run dev`
-- Database: `npm run db:studio`
-- Environment variables: `.env` file
+The other seed scripts still create demo school users for local testing. Their demo credentials are not production credentials. Never use the demo seed data or shared demo passwords in production.

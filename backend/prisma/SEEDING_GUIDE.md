@@ -4,14 +4,16 @@
 All seed files have been created with the following specifications:
 
 ### Credentials
-- **All users use the same password:** `password123`
+- Demo school-user accounts use the seed password configured by the existing demo seed scripts.
+- Super Admin credentials are never hard-coded. Provision the platform owner separately using `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_USERNAME`, and `SUPER_ADMIN_INITIAL_PASSWORD` in the backend environment.
+- The initial Super Admin password must be at least 16 characters (maximum 72 UTF-8 bytes for bcrypt) and is forced to change at first login.
 
 ### Data Structure
 
 #### 1. Super Admin (1 user)
-- Email: `superadmin@sms.com`
-- Username: `superadmin`
+- Email and username: supplied through backend environment variables
 - Role: SUPER_ADMIN
+- Initial password: environment-supplied; forced password change at first login
 
 #### 2. School (1 school)
 - Name: Springfield International School
@@ -64,15 +66,30 @@ All seed files have been created with the following specifications:
 
 ## Seed Files Created
 
+### Provision Super Admin
+Set these values in `backend/.env` or the deployment environment:
+```env
+SUPER_ADMIN_EMAIL=owner@yourdomain.com
+SUPER_ADMIN_USERNAME=platform-owner
+SUPER_ADMIN_INITIAL_PASSWORD=use-a-unique-secret-of-at-least-16-characters
+SUPER_ADMIN_ROTATE_CREDENTIALS=false
+```
+Then run from the backend directory:
+```bash
+npm run db:seed:superadmin
+```
+To intentionally rotate an existing Super Admin credential, set `SUPER_ADMIN_ROTATE_CREDENTIALS=true` for that run. This revokes stored refresh sessions and forces a password change at next login. Any already-issued short-lived access token remains valid until it expires. Do not commit actual secrets.
+
 ### Quick Method (Recommended for testing)
 ```bash
 node seed-quick.cjs
 ```
+This first provisions/validates the environment-configured Super Admin, then creates demo school data.
 This creates all data but may take 15-30 minutes due to database network latency.
 
 ### Individual Step Files
 Run in sequence:
-1. `seed-01-superadmin.cjs` - Super Admin
+1. `seed-01-superadmin.cjs` - Secure environment-based Super Admin provisioning
 2. `seed-02-school-director.cjs` - School & Director
 3. `seed-03-principal-accountants.cjs` - Principal & 3 Accountants
 4. `seed-04-teachers.cjs` - 40 Teachers
@@ -111,7 +128,7 @@ node reset-db.js
 
 | Role | Email/Username | Password |
 |------|----------------|----------|
-| Super Admin | superadmin@sms.com / superadmin | password123 |
+| Super Admin | Configured through `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_USERNAME` | Set through `SUPER_ADMIN_INITIAL_PASSWORD` |
 | Director | director@springfield-school.com / director.john | password123 |
 | Principal | principal@springfield-school.com / principal.sarah | password123 |
 | Accountant | accountant1@springfield-school.com / accountant1 | password123 |

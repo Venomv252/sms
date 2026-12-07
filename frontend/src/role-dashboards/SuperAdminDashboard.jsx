@@ -24,7 +24,16 @@ import {
   Users,
   X,
   Save,
+  Download,
+  Server,
+  Database,
+  Cpu,
+  HardDrive,
+  Clock3,
 } from "lucide-react";
+import {
+  ResponsiveContainer, LineChart, Line, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip, Legend,
+} from "recharts";
 import {
   apiGet,
   apiPost,
@@ -34,6 +43,7 @@ import {
 import RoleSidebar from "../components/RoleSidebar.jsx";
 import CredentialDisplay from "../components/CredentialDisplay.jsx";
 import SuperAdminDeleteConfirmation from "../components/SuperAdminDeleteConfirmation.jsx";
+import { SuperAdminNotifications, SuperAdminSettings, SuperAdminIssues } from "./SuperAdminOperations.jsx";
 import "./admin.css";
 import "./superadmin-zip-theme.css";
 
@@ -57,8 +67,11 @@ const NAV = [
   { id: "schools", label: "Schools", icon: Building2, group: "INSTITUTIONS", path: "/superadmin/schools" },
   { id: "directors", label: "Directors", icon: Users, group: "INSTITUTIONS", path: "/superadmin/directors" },
   { id: "company-stats", label: "Company Stats", icon: Briefcase, group: "COMPANY", path: "/superadmin/company-stats" },
+  { id: "notifications", label: "Notifications", icon: Bell, group: "PLATFORM", path: "/superadmin/notifications" },
+  { id: "settings", label: "Platform settings", icon: Settings, group: "PLATFORM", path: "/superadmin/settings" },
   { id: "statistics", label: "Platform statistics", icon: BarChart3, group: "OVERSIGHT", path: "/superadmin/statistics" },
   { id: "health", label: "System health", icon: Activity, group: "OVERSIGHT", path: "/superadmin/health" },
+  { id: "issues", label: "Issue tracking", icon: AlertTriangle, group: "OVERSIGHT", path: "/superadmin/issues" },
 ];
 
 // ============================================================
@@ -79,6 +92,13 @@ function CompanyStatsPage({ loading: parentLoading, error: parentError, message:
   const [savingEmployee, setSavingEmployee] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
   const [deletingEmployee, setDeletingEmployee] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    const refresh = () => setRefreshKey((value) => value + 1);
+    window.addEventListener("superadmin:refresh", refresh);
+    return () => window.removeEventListener("superadmin:refresh", refresh);
+  }, []);
 
   const money = (value) =>
     new Intl.NumberFormat("en-IN", {
@@ -120,7 +140,7 @@ function CompanyStatsPage({ loading: parentLoading, error: parentError, message:
 
   useEffect(() => {
     loadData();
-  }, [pagination.page, search, filters, sortBy, sortOrder]);
+  }, [pagination.page, search, filters, sortBy, sortOrder, refreshKey]);
 
   const handleAddEmployee = async (formData) => {
     setSavingEmployee(true);
@@ -555,6 +575,96 @@ function CompanyStatsPage({ loading: parentLoading, error: parentError, message:
 }
 
 // ============================================================
+// PLATFORM ANALYTICS PAGE
+// ============================================================
+function PlatformAnalyticsPage() {
+  const today = new Date();
+  const defaultTo = today.toISOString().slice(0, 10);
+  const defaultFromDate = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 11, 1));
+  const defaultFrom = defaultFromDate.toISOString().slice(0, 10);
+  const [from, setFrom] = useState(defaultFrom);
+  const [to, setTo] = useState(defaultTo);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const loadAnalytics = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const result = await apiGet(`/platform/superadmin/analytics?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+      setData(result?.data || result);
+    } catch (err) {
+      setError(err.message || "Unable to load platform analytics.");
+    } finally {
+      setLoading(false);
+    }
+  }, [from, to]);
+
+  useEffect(() => { loadAnalytics(); }, [loadAnalytics]);
+
+  const roleData = useMemo(() => Object.entries(data?.roles || {})
+    .filter(([, count]) => Number(count) > 0)
+    .map(([role, count]) => ({ role: role.replaceAll("_", " "), users: Number(count) })), [data]);
+
+  const exportCsv = () => {
+    if (!data) return;
+    const header = ["Month", "Schools Created", "Students Admitted", "Fees Collected (INR)", "Fees Outstanding (INR)"];
+    const rows = (data.monthly || []).map((item) => [item.month, item.schoolsCreated, item.studentsAdmitted, item.feesCollected, item.feesOutstanding]);
+    const csv = [header, ...rows].map((row) => row.map((cell) => `"${String(cell ?? "").replaceAll('"', '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `platform-analytics-${from}-to-${to}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  return (
+    <div className="platform-analytics-page">
+      <section className="superadmin-panel">
+        <div className="superadmin-section-title">
+          <div><h2><BarChart3 size={19} /> Platform analytics</h2><p>Live aggregate metrics across every school in the platform.</p></div>
+          <button type="button" className="superadmin-refresh" onClick={exportCsv} disabled={!data || loading}><Download size={15} /> Export CSV</button>
+        </div>
+        <div className="platform-analytics-filters">
+          <label>From<input type="date" value={from} max={to} onChange={(event) => setFrom(event.target.value)} /></label>
+          <label>To<input type="date" value={to} min={from} max={defaultTo} onChange={(event) => setTo(event.target.value)} /></label>
+          <button type="button" className="director-submit" onClick={loadAnalytics} disabled={loading || !from || !to}><RefreshCw size={15} /> Apply range</button>
+        </div>
+      </section>
+
+      {loading ? <div className="superadmin-loading"><RefreshCw size={20} className="spin" /> Loading platform analytics...</div> : error ? (
+        <div className="superadmin-empty"><AlertTriangle size={20} /><p>{error}</p><button onClick={loadAnalytics}>Retry</button></div>
+      ) : data ? <>
+        <section className="superadmin-overview superadmin-kpis">
+          <article><Building2 /><span>Total schools</span><strong>{Number(data.totals?.schools || 0).toLocaleString("en-IN")}</strong><small>All registered institutions</small></article>
+          <article><Users /><span>Total accounts</span><strong>{Number(data.totals?.users || 0).toLocaleString("en-IN")}</strong><small>All platform roles</small></article>
+          <article><GraduationCap /><span>Total students</span><strong>{Number(data.totals?.students || 0).toLocaleString("en-IN")}</strong><small>All enrolled students</small></article>
+          <article><CircleDollarSign /><span>Fee amount in range</span><strong>{money(data.totals?.feeAmountInRange)}</strong><small>{Number(data.totals?.feeTransactions || 0).toLocaleString("en-IN")} transactions</small></article>
+        </section>
+        <section className="platform-analytics-grid">
+          <div className="superadmin-panel platform-chart-panel">
+            <h3>School and student growth</h3><p>New records created each month in the selected range.</p>
+            <div className="platform-chart"><ResponsiveContainer width="100%" height="100%"><LineChart data={data.monthly || []} margin={{ top: 12, right: 18, left: 0, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} tick={{ fontSize: 11 }} /><Tooltip /><Legend /><Line type="monotone" dataKey="schoolsCreated" name="Schools" stroke="#16845b" strokeWidth={2} /><Line type="monotone" dataKey="studentsAdmitted" name="Students" stroke="#3978bd" strokeWidth={2} /></LineChart></ResponsiveContainer></div>
+          </div>
+          <div className="superadmin-panel platform-chart-panel">
+            <h3>Fee collection trend</h3><p>Paid and outstanding fee amounts (INR).</p>
+            <div className="platform-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={data.monthly || []} margin={{ top: 12, right: 18, left: 0, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="month" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} /><Tooltip formatter={(value) => money(value)} /><Legend /><Bar dataKey="feesCollected" name="Collected" fill="#16845b" radius={[3, 3, 0, 0]} /><Bar dataKey="feesOutstanding" name="Outstanding" fill="#d89b35" radius={[3, 3, 0, 0]} /></BarChart></ResponsiveContainer></div>
+          </div>
+          <div className="superadmin-panel platform-chart-panel platform-role-chart">
+            <h3>User distribution by role</h3><p>Current account counts across the platform.</p>
+            <div className="platform-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={roleData} layout="vertical" margin={{ top: 8, right: 18, left: 18, bottom: 4 }}><CartesianGrid strokeDasharray="3 3" /><XAxis type="number" allowDecimals={false} /><YAxis type="category" dataKey="role" width={100} tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="users" name="Accounts" fill="#3978bd" radius={[0, 3, 3, 0]} /></BarChart></ResponsiveContainer></div>
+          </div>
+        </section>
+      </> : null}
+    </div>
+  );
+}
+
+// ============================================================
 // EMPLOYEE FORM MODAL COMPONENT
 // ============================================================
 
@@ -711,6 +821,9 @@ export default function SuperAdminDashboard() {
   const navigate = useNavigate();
   const location = useLocation();
   const [globalSearch, setGlobalSearch] = useState("");
+  const [platformName, setPlatformName] = useState("SchoolERP");
+  const [allowNewSchools, setAllowNewSchools] = useState(true);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [mobileNav, setMobileNav] = useState(false);
   const [schools, setSchools] = useState([]);
   const [directors, setDirectors] = useState([]);
@@ -730,7 +843,8 @@ export default function SuperAdminDashboard() {
   const [deletingRecord, setDeletingRecord] = useState(false);
   const [createdCredentials, setCreatedCredentials] = useState(null);
   const [dashboardStats, setDashboardStats] = useState(null);
-  const [healthStatus, setHealthStatus] = useState({ backend: "checking", database: "checking" });
+  const [healthStatus, setHealthStatus] = useState(null);
+  const [healthError, setHealthError] = useState("");
   const [checkingHealth, setCheckingHealth] = useState(false);
   
   // Independent cache for each dataset - PREVENTS CROSS-PAGE DATA POLLUTION
@@ -744,6 +858,37 @@ export default function SuperAdminDashboard() {
   // Determine current page from route
   const currentPath = location.pathname;
   const page = currentPath.split('/').pop() || 'dashboard';
+
+  useEffect(() => {
+    let active = true;
+    const loadShellSettings = async () => {
+      try {
+        const response = await apiGet("/platform/superadmin/settings");
+        const rows = response.data?.settings || response.settings || [];
+        const name = rows.find((item) => item.key === "platformName")?.value;
+        const onboarding = rows.find((item) => item.key === "allowNewSchools")?.value;
+        if (active && typeof name === "string" && name.trim()) setPlatformName(name.trim());
+        if (active && typeof onboarding === "boolean") setAllowNewSchools(onboarding);
+      } catch { /* Shell settings do not block access to the dashboard. */ }
+    };
+    loadShellSettings();
+    window.addEventListener("superadmin:settings-updated", loadShellSettings);
+    return () => { active = false; window.removeEventListener("superadmin:settings-updated", loadShellSettings); };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refreshUnread = async () => {
+      try {
+        const response = await apiGet("/platform/superadmin/notifications?limit=1");
+        const data = response.data || response;
+        if (active) setUnreadNotifications(data.unreadCount || 0);
+      } catch { /* Notification count is non-blocking for the dashboard shell. */ }
+    };
+    refreshUnread();
+    window.addEventListener("superadmin:notifications-updated", refreshUnread);
+    return () => { active = false; window.removeEventListener("superadmin:notifications-updated", refreshUnread); };
+  }, []);
   
   // Lazy load data based on current route - FIXED CACHING LOGIC
   const loadData = useCallback(async (force = false) => {
@@ -823,35 +968,8 @@ export default function SuperAdminDashboard() {
           }));
         }
       } else if (currentPage === 'statistics') {
-        // Statistics needs both datasets
-        const isSchoolsCacheValid = !force && 
-          dataCache.schools.data && 
-          dataCache.schools.timestamp && 
-          (now - dataCache.schools.timestamp) < CACHE_DURATION;
-        
-        const isDirectorsCacheValid = !force && 
-          dataCache.directors.data && 
-          dataCache.directors.timestamp && 
-          (now - dataCache.directors.timestamp) < CACHE_DURATION;
-        
-        if (isSchoolsCacheValid && isDirectorsCacheValid) {
-          setSchools(dataCache.schools.data);
-          setDirectors(dataCache.directors.data);
-        } else {
-          const [s, d] = await Promise.all([
-            apiGet("/platform/schools"),
-            apiGet("/platform/directors"),
-          ]);
-          const schoolsData = s?.data || s || [];
-          const directorsData = d?.data || d || [];
-          setSchools(schoolsData);
-          setDirectors(directorsData);
-          setDataCache(prev => ({
-            ...prev,
-            schools: { data: schoolsData, timestamp: now },
-            directors: { data: directorsData, timestamp: now }
-          }));
-        }
+        // Platform analytics loads its own date-filtered aggregate endpoint.
+        return;
       } else if (currentPage === 'health') {
         // Health page doesn't need data
         setLoading(false);
@@ -1034,43 +1152,27 @@ export default function SuperAdminDashboard() {
     setDeleteConfirmation({ type: "director", item: d });
   };
   
-  const checkHealth = async () => {
+  const checkHealth = useCallback(async () => {
     setCheckingHealth(true);
+    setHealthError("");
     try {
-      // Check backend liveness
-      const liveResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/health/live`, {
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      
-      const backendStatus = liveResponse.ok ? "responding" : "unavailable";
-      
-      // Check database readiness
-      let databaseStatus = "unavailable";
-      try {
-        const readyResponse = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}/health/ready`, {
-          method: 'GET',
-          headers: { 'Content-Type': 'application/json' },
-        });
-        databaseStatus = readyResponse.ok ? "responding" : "unavailable";
-      } catch {
-        databaseStatus = "unavailable";
-      }
-      
-      setHealthStatus({ backend: backendStatus, database: databaseStatus });
+      const response = await apiGet("/platform/superadmin/system-health");
+      setHealthStatus(response?.data || response);
     } catch (err) {
-      setHealthStatus({ backend: "unavailable", database: "unavailable" });
+      setHealthError(err.message || "Unable to retrieve system health.");
+      setHealthStatus(null);
     } finally {
       setCheckingHealth(false);
     }
-  };
-  
+  }, []);
+
   useEffect(() => {
-    if (page === 'health') {
-      checkHealth();
-    }
-  }, [page]);
-  
+    if (page !== "health") return undefined;
+    checkHealth();
+    const intervalId = window.setInterval(checkHealth, 60000);
+    return () => window.clearInterval(intervalId);
+  }, [page, checkHealth]);
+
   const confirmDelete = async () => {
     if (!deleteConfirmation || deletingRecord) return;
     const { type, item } = deleteConfirmation;
@@ -1348,7 +1450,7 @@ export default function SuperAdminDashboard() {
   return (
     <div className="platform-shell superadmin-role-shell">
       <RoleSidebar
-        brandTitle="SchoolERP"
+        brandTitle={platformName}
         brandSubtitle="Super Admin Portal"
         brandIcon={ShieldCheck}
         navLabel="MAIN NAVIGATION"
@@ -1388,13 +1490,13 @@ export default function SuperAdminDashboard() {
           </div>
           <div className="platform-top-actions superadmin-header-actions">
             {/* <span className="platform-live"><i /> Live workspace</span> */}
-            <button className="superadmin-header-icon" type="button" title="Notifications" aria-label="Notifications"><Bell size={18} /></button>
-            <button className="superadmin-header-icon" type="button" title="Settings" aria-label="Settings"><Settings size={18} /></button>
+            <button className="superadmin-header-icon" type="button" title="Notifications" aria-label="Notifications" onClick={() => navigate("/superadmin/notifications")}><Bell size={18} />{unreadNotifications > 0 && <span className="superadmin-notification-count">{unreadNotifications > 99 ? "99+" : unreadNotifications}</span>}</button>
+            <button className="superadmin-header-icon" type="button" title="Settings" aria-label="Settings" onClick={() => navigate("/superadmin/settings")}><Settings size={18} /></button>
             <div className="superadmin-header-user">
               <span>{(user.firstName || "S").slice(0, 1)}{(user.lastName || "").slice(0, 1)}</span>
               <div><strong>{[user.firstName, user.lastName].filter(Boolean).join(" ") || "Super Admin"}</strong><small>Super Administrator</small></div>
             </div>
-            <button className="superadmin-refresh" onClick={() => loadData(true)} title="Refresh data" aria-label="Refresh data"><RefreshCw size={15} /></button>
+            <button className="superadmin-refresh" onClick={() => { if (["notifications", "settings", "issues", "company-stats"].includes(page)) window.dispatchEvent(new Event("superadmin:refresh")); else if (page === "health") checkHealth(); else loadData(true); }} title="Refresh data" aria-label="Refresh data"><RefreshCw size={15} /></button>
           </div>
         </header>
         {(error || message) && (
@@ -1673,9 +1775,9 @@ export default function SuperAdminDashboard() {
                     placeholder="City, state, country"
                   />
                 </label>
-                <button className="director-submit create-school-btn" disabled={savingSchool}>
+                <button className="director-submit create-school-btn" disabled={savingSchool || !allowNewSchools} title={!allowNewSchools ? "New school creation is disabled in Platform Settings" : undefined}>
                   <Plus size={18} />
-                  <span>{savingSchool ? "Creating School..." : "Create School"}</span>
+                  <span>{!allowNewSchools ? "School creation disabled" : savingSchool ? "Creating School..." : "Create School"}</span>
                 </button>
               </form>
             </section>
@@ -1919,191 +2021,37 @@ export default function SuperAdminDashboard() {
           </>
           } />
           
-          {/* Statistics Route */}
-          <Route path="statistics" element={
-          <>
-            {loading ? (
-              <div className="superadmin-loading">
-                <RefreshCw size={20} className="spin" /> Loading statistics...
-              </div>
-            ) : error ? (
-              <div className="superadmin-empty">
-                <AlertTriangle size={20} />
-                <p>Failed to load statistics. {error}</p>
-                <button onClick={() => loadData(true)}>Retry</button>
-              </div>
-            ) : (
-              <>
-                <section className="superadmin-overview superadmin-kpis">
-              <article>
-                <Building2 />
-                <span>Schools</span>
-                <strong>{schools.length}</strong>
-                <small>Institutions in network</small>
-              </article>
-              <article>
-                <Users />
-                <span>All user accounts</span>
-                <strong>{totals.users.toLocaleString("en-IN")}</strong>
-                <small>Across all schools</small>
-              </article>
-              <article>
-                <GraduationCap />
-                <span>Students</span>
-                <strong>{totals.students.toLocaleString("en-IN")}</strong>
-                <small>Enrolled students</small>
-              </article>
-              <article>
-                <CircleDollarSign />
-                <span>Fees collected</span>
-                <strong>{money(totals.collected)}</strong>
-                <small>Recorded paid amount</small>
-              </article>
-            </section>
-            <section className="superadmin-panel">
-              <div className="superadmin-section-title">
-                <div>
-                  <h2>
-                    <BarChart3 size={19} /> School financial and enrolment
-                    summary
-                  </h2>
-                  <p>
-                    Institution-level aggregates only. No individual student
-                    records or marks are exposed.
-                  </p>
-                </div>
-              </div>
-              <div className="platform-stat-table">
-                <div className="platform-stat-row heading">
-                  <span>School</span>
-                  <span>Students</span>
-                  <span>Collected</span>
-                  <span>Pending</span>
-                </div>
-                {globalFilteredSchools.map((s) => (
-                  <div className="platform-stat-row" key={s.id}>
-                    <span>
-                      <strong>{s.name}</strong>
-                      <small>{s.code}</small>
-                    </span>
-                    <b>{Number(s.studentCount || 0).toLocaleString("en-IN")}</b>
-                    <b>{money(s.revenue?.collected)}</b>
-                    <b>{money(s.revenue?.pending)}</b>
-                  </div>
-                ))}
-              </div>
-              <p className="superadmin-privacy-note">
-                Revenue reflects fee-payment records and is not a measure of
-                profit or net income.
-              </p>
-            </section>
-              </>
-            )}
-          </>
-          } />
-          
-          {/* Company Stats Route */}
-          <Route path="company-stats" element={
-            <CompanyStatsPage 
-              loading={loading}
-              error={error}
-              message={message}
-              setError={setError}
-              setMessage={setMessage}
-              onRefresh={() => loadData(true)}
-            />
-          } />
-          
+          {/* Advanced platform analytics */}
+          <Route path="statistics" element={<PlatformAnalyticsPage />} />
+
+          <Route path="notifications" element={<SuperAdminNotifications />} />
+          <Route path="settings" element={<SuperAdminSettings />} />
+          <Route path="issues" element={<SuperAdminIssues />} />
+
           {/* Health Route */}
           <Route path="health" element={
-          <section className="superadmin-panel platform-health-panel">
-            <div className="superadmin-section-title">
-              <div>
-                <h2>
-                  <Activity size={19} /> Platform health & system status
-                </h2>
-                <p>Monitor backend services and database connectivity.</p>
+            <section className="superadmin-panel platform-health-panel">
+              <div className="superadmin-section-title">
+                <div><h2><Activity size={19} /> Platform health & system monitoring</h2><p>Authenticated live API, database, process and host metrics. Auto-refreshes every 60 seconds.</p></div>
+                <button type="button" onClick={checkHealth} className="superadmin-refresh" disabled={checkingHealth}><RefreshCw size={15} className={checkingHealth ? "spin" : ""} /> {checkingHealth ? "Checking" : "Refresh"}</button>
               </div>
-              {checkingHealth ? (
-                <span className="health-badge">
-                  <RefreshCw size={13} /> Checking...
-                </span>
-              ) : (
-                <button onClick={checkHealth} className="superadmin-refresh" title="Recheck health">
-                  <RefreshCw size={15} /> 
-                </button>
-                
-              )}
-            </div>
-            
-            <div className="health-status-row">
-              <span>
-                <Activity size={16} /> Backend API Server
-              </span>
-              <strong className={
-                healthStatus.backend === "responding" ? "health-ok" : 
-                healthStatus.backend === "checking" ? "health-unknown" : 
-                "health-error"
-              }>
-                {healthStatus.backend === "responding" ? "Responding" : 
-                 healthStatus.backend === "checking" ? "Checking..." : 
-                 "Unavailable"}
-              </strong>
-            </div>
-            
-            <div className="health-status-row">
-              <span>
-                <Activity size={16} /> Database Connection
-              </span>
-              <strong className={
-                healthStatus.database === "responding" ? "health-ok" : 
-                healthStatus.database === "checking" ? "health-unknown" : 
-                "health-error"
-              }>
-                {healthStatus.database === "responding" ? "Connected" : 
-                 healthStatus.database === "checking" ? "Checking..." : 
-                 "Unavailable"}
-              </strong>
-            </div>
-            
-            {(healthStatus.backend === "unavailable" || healthStatus.database === "unavailable") && (
-              <div className="health-notice">
-                <div className="health-notice-icon">
-                  <AlertTriangle size={20} />
+              {healthError ? <div className="health-notice"><AlertTriangle size={20} /><div><strong>Health check failed</strong><p>{healthError}</p></div></div> : null}
+              {!healthStatus && checkingHealth ? <div className="superadmin-loading"><RefreshCw size={20} className="spin" /> Collecting system metrics...</div> : null}
+              {healthStatus ? <>
+                <div className="health-overall-status"><span className={healthStatus.overallStatus === "healthy" ? "health-ok" : "health-error"}>{healthStatus.overallStatus === "healthy" ? "All monitored services healthy" : "System degraded"}</span><small>Last checked: {new Date(healthStatus.checkedAt).toLocaleString()}</small></div>
+                <div className="platform-health-metrics">
+                  <article><Server /><span>API process</span><strong className="health-ok">{healthStatus.api?.status === "ok" ? "Online" : "Unavailable"}</strong><small>Uptime: {Math.floor((healthStatus.api?.uptimeSeconds || 0) / 3600)}h {Math.floor(((healthStatus.api?.uptimeSeconds || 0) % 3600) / 60)}m · API response: {healthStatus.api?.responseTimeMs ?? "—"} ms</small></article>
+                  <article><Database /><span>Database</span><strong className={healthStatus.database?.status === "ok" ? "health-ok" : "health-error"}>{healthStatus.database?.status === "ok" ? "Connected" : "Unavailable"}</strong><small>Query latency: {healthStatus.database?.responseTimeMs ?? "—"} ms</small></article>
+                  <article><HardDrive /><span>Process memory</span><strong>{(Number(healthStatus.process?.heapUsedBytes || 0) / 1048576).toFixed(1)} MB heap</strong><small>RSS: {(Number(healthStatus.process?.memoryRssBytes || 0) / 1048576).toFixed(1)} MB</small></article>
+                  <article><Cpu /><span>Host resources</span><strong>{healthStatus.host?.memoryUsedPercent ?? "—"}% memory used</strong><small>{healthStatus.host?.cpuCores ?? "—"} CPU cores · load {Array.isArray(healthStatus.host?.loadAverage) ? healthStatus.host.loadAverage.map((value) => Number(value).toFixed(2)).join(" / ") : "—"}</small></article>
+                  <article><Clock3 /><span>Event loop</span><strong>{healthStatus.process?.eventLoopP95DelayMs ?? "—"} ms</strong><small>95th percentile delay · CPU time: {healthStatus.process?.cpuUserTimeMs ?? 0} ms user</small></article>
+                  <article><AlertTriangle /><span>Platform errors</span><strong>{healthStatus.issues?.last24Hours ?? "—"}</strong><small>{healthStatus.issues?.open ?? "—"} open · {healthStatus.issues?.lastHour ?? "—"} in the last hour</small></article>
                 </div>
-                <div>
-                  <strong>Service unavailable</strong>
-                  <p>
-                    One or more services are not responding. Please ensure the backend server is running 
-                    and the database is accessible.
-                  </p>
-                  <small>
-                    Backend URL: {import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000'}
-                  </small>
-                </div>
-              </div>
-            )}
-            
-            <div className="health-notice">
-              <div className="health-notice-icon">
-                <AlertTriangle size={20} />
-              </div>
-              <div>
-                <strong>
-                  School-level error tracking is not connected yet
-                </strong>
-                <p>
-                  The current backend logs errors to its server console but does
-                  not persist them against a school. This dashboard will not
-                  label a school as failing without recorded evidence.
-                </p>
-                <small>
-                  Next step: add a central issue log with school, affected
-                  module, error code, timestamp, and resolution status.
-                </small>
-              </div>
-            </div>
-          </section>
+                <div className="health-status-row"><span>Node environment</span><strong>{healthStatus.api?.environment || "unknown"}</strong></div>
+                <div className="health-status-row"><span>Host free memory</span><strong>{(Number(healthStatus.host?.freeMemoryBytes || 0) / 1073741824).toFixed(2)} GB</strong></div>
+              </> : null}
+              <div className="health-notice"><div className="health-notice-icon"><Activity size={20} /></div><div><strong>Central issue tracking is enabled</strong><p>Backend server errors (HTTP 5xx) are recorded with request, module, timestamp and available school context.</p><small><button type="button" onClick={() => navigate("/superadmin/issues")}>Open issue tracker</button></small></div></div>
+            </section>
           } />
           
           {/* Default redirect to dashboard */}

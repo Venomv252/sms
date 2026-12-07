@@ -1,19 +1,18 @@
+require('dotenv').config();
+
+const { execFileSync } = require('child_process');
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcrypt');
 
 const prisma = new PrismaClient();
 
 async function main() {
+  execFileSync('node', ['seed-01-superadmin.cjs'], { cwd: __dirname, stdio: 'inherit' });
   console.log('🚀 Starting Quick Database Seeding...\n');
   
   const password = await bcrypt.hash('password123', 10);
 
-  // 1. Super Admin
-  console.log('Creating Super Admin...');
-  await prisma.user.create({
-    data: { email: 'superadmin@sms.com', username: 'superadmin', password, role: 'SUPER_ADMIN', firstName: 'Super', lastName: 'Admin' },
-  });
-  console.log('✅ Super Admin created\n');
+  // Super Admin is provisioned separately with environment-supplied credentials.
 
   // 2. School
   console.log('Creating School...');
@@ -117,7 +116,7 @@ async function main() {
   console.log('🎉 SEEDING COMPLETED!');
   console.log('═'.repeat(60));
   console.log('\nSummary: 1976 total users created');
-  console.log('Password for all: password123\n');
+  console.log('Demo school-user accounts were seeded. Super Admin credentials are managed separately.\n');
 }
 
 main()

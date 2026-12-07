@@ -1,92 +1,31 @@
 # Seed Files Information
 
-## Available Seed Scripts
+## Super Admin provisioning
 
-### 1. **prisma/seed.js** (Main Seed - Demo Data)
-- **Used by:** `npm run db:seed` or `npx prisma db seed`
-- **Defined in:** `package.json` → `prisma.seed`
-- **Purpose:** Default seed script with minimal demo data
-- **Creates:**
-  - 1 Demo School
-  - 1 Super Admin, 1 Director, 1 Principal
-  - 1 Teacher with 1 Subject and 1 Class
-  - 1 Student with attendance, homework, results
-  - 1 Parent linked to the student
-  - Sample fee payment, notices, and schedule
+The Super Admin account is provisioned separately from demo school data. It is not created with a source-code default credential.
 
-### 2. **prisma/seed-all-roles.js** (All Roles Seed)
-- **Used by:** `npm run db:seed:all-roles`
-- **Purpose:** Creates test accounts for all roles
+Configure `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_USERNAME`, and `SUPER_ADMIN_INITIAL_PASSWORD` in the backend environment, then run:
 
-### 3. **prisma/seed-full-school.js** (Full School Data) ⭐ NEW
-- **Used by:** `npm run db:seed:full`
-- **Purpose:** Creates a complete realistic school with full data
-- **Creates:**
-  - 1 School: Greenwood International School
-  - 1 Principal
-  - 3 Accountants (with different permission levels)
-  - 5 Management Staff
-  - 40 Teachers across 8 departments
-  - 60+ Subjects
-  - 384 Classes (Grade 1-12, Sections A-D)
-  - **1,200 Students** (100 per grade, 25 per section)
-  - **1,200 Parents** (one per student)
-  - Sample attendance records (last 10 days)
-  - 300 Fee payment records
-  - 10 School notices
-- **Time:** Takes 3-5 minutes to complete
-- **Password:** All accounts use `ChangeMe123!`
-
-## Usage
-
-### Run minimal demo seed:
 ```bash
-npm run db:seed
+npm run db:seed:superadmin
 ```
 
-### Run all-roles seed:
+The initial password must be at least 16 characters and is forced to change at first login. See `SUPERADMIN_SETUP.md` for the one-time credential rotation procedure for an existing Super Admin account.
+
+## Demo school data
+
+The `prisma/seed-*.cjs` scripts create demo school users and related sample data for local development/testing. Several demo scripts still use shared sample credentials. Do not run demo seeds in production or reuse their credentials for real accounts.
+
+The full seed orchestrator is:
+
 ```bash
-npm run db:seed:all-roles
+node prisma/seed-master.cjs
 ```
 
-### Run FULL SCHOOL seed (1200 students + staff):
-```bash
-npm run db:seed:full
-```
+It invokes the secure Super Admin provisioning script first, then runs the school/staff/student demo seed steps.
 
-### Reset database (clears all data):
-```bash
-npm run db:reset
-```
+## Important
 
-### Open Prisma Studio to browse data:
-```bash
-npm run db:studio
-```
-
-## Important Notes
-
-1. **Environment Restriction:** All seed scripts only run in `development` or `test` environments
-2. **Default Password:** All seeded accounts use password: `ChangeMe123!`
-3. **Full School Seed:** Takes several minutes - be patient!
-4. **Email Format:** 
-   - Principal: `principal@greenwood.edu`
-   - Teachers: `firstname.lastname.teacher{N}@greenwood.edu`
-   - Students: `firstname.lastname.student{N}@greenwood.edu`
-   - Parents: `firstname.lastname.parent{N}@greenwood.edu`
-
-## Credentials Quick Reference
-
-After running `npm run db:seed:full`:
-
-```
-Principal:    principal@greenwood.edu  /  principal
-Accountant 1: (check Prisma Studio)
-Accountant 2: (check Prisma Studio)
-Accountant 3: (check Prisma Studio)
-Teachers:     (40 teachers - check Prisma Studio)
-Students:     (1200 students - check Prisma Studio)
-Parents:      (1200 parents - check Prisma Studio)
-```
-
-Use `npm run db:studio` to browse all users and their credentials!
+- Do not commit `.env` or deployment secrets.
+- Do not use `npm run db:reset` against a database containing real school data.
+- Demo data is for development/testing only; it is not a production onboarding workflow.
