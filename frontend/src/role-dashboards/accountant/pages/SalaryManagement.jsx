@@ -340,10 +340,16 @@ function PaySalaryModal({ employee, onClose, onSuccess, setError }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      // API call would go here
-      setError("Salary payment API not yet implemented");
-      // await apiPost("/accountant/salary/pay", { ...formData, netPay });
-      // onSuccess();
+      const payload = {
+        ...formData,
+        netPay,
+        employeeId: formData.employeeId,
+        month: parseInt(formData.month),
+        year: parseInt(formData.year)
+      };
+      
+      await apiPost("/accountant/salary/pay", payload);
+      onSuccess();
     } catch (err) {
       setError(err.message || "Failed to process salary payment");
     }

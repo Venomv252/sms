@@ -1452,41 +1452,305 @@ router.get("/employees", async (req, res, next) => {
 
 /**
  * GET /api/accountant/salary-records
- * Get salary records for employees
+ * Get salary payment records (invoices)
  */
 router.get("/salary-records", async (req, res, next) => {
   try {
     const schoolId = req.user.schoolId;
 
-    // Get teachers
-    const teachers = await prisma.teacher.findMany({
+    // Get salary payment invoices
+    const salaryPayments = await prisma.invoice.findMany({
       where: {
-        user: { schoolId }
+        schoolId,
+        type: "SALARY_PAYMENT"
       },
       include: {
-        user: {
+        items: true,
+        relatedEmployee: {
           select: {
             id: true,
             firstName: true,
             lastName: true
           }
         }
-      }
+      },
+      orderBy: {
+        paidDate: "desc"
+      },
+      take: 100
     });
 
-    const records = teachers.map(teacher => ({
-      id: teacher.id,
-      employeeId: teacher.employeeId,
-      employeeName: `${teacher.user.firstName} ${teacher.user.lastName}`,
-      role: "TEACHER",
-      department: teacher.department || "Academic",
-      designation: teacher.designation || "Teacher",
-      status: "ACTIVE"
-    }));
+    const records = salaryPayments.map(payment => {
+      // Extract month/year from description (format: "Salary payment for MM/YYYY")
+      const match = payment.description?.match(/(\d+)\/(\d+)/);
+      const month = match ? match[1] : null;
+      const year = match ? match[2] : null;
+
+      return {
+        id: payment.id,
+        paymentId: payment.invoiceNumber,
+        employeeName: payment.clientName,
+        employeeId: payment.relatedEmployeeId,
+        month: month || new Date(payment.paidDate).getMonth() + 1,
+        year: year || new Date(payment.paidDate).getFullYear(),
+        grossSalary: Number(payment.subtotal),
+        deductions: Number(payment.discountAmount),
+        bonus: payment.items.find(i => i.description?.includes("Bonus"))?.amount || 0,
+        netPay: Number(payment.totalAmount),
+        paymentDate: payment.paidDate,
+        paymentMethod: payment.paymentMethod,
+        status: payment.status
+      };
+    });
 
     return res.json({
       status: "success",
       data: records
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /api/accountant/salary/pay
+ * Record a salary payment for an employee
+ */
+router.post("/salary/pay", async (req, res, next) => {
+  try {
+    const schoolId = req.user.schoolId;
+    const userId = req.user.id;
+    const {
+      employeeId,
+      month,
+      year,
+      grossSalary,
+      deductions,
+      bonus,
+      netPay,
+      paymentMethod,
+      paymentDate,
+      remarks
+    } = req.body;
+
+    // Validate required fields
+    if (!employeeId || !month || !year || grossSalary === undefined || !paymentMethod || !paymentDate) {
+      return res.status(400).json({
+        status: "error",
+        message: "Missing required fields: employeeId, month, year, grossSalary, paymentMethod, paymentDate"
+      });
+    }
+
+    // Verify employee belongs to this school
+    const employee = await prisma.user.findFirst({
+      where: {
+        id: employeeId,
+        schoolId
+      },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        role: true
+      }
+    });
+
+    if (!employee) {
+      return res.status(404).json({
+        status: "error",
+        message: "Employee not found in your school"
+      });
+    }
+
+    // Check if salary already paid for this month/year
+    const existingPayment = await prisma.invoice.findFirst({
+      where: {
+        schoolId,
+        type: "SALARY_PAYMENT",
+        relatedEmployeeId: employeeId,
+        invoiceDate: {
+          gte: new Date(year, month - 1, 1),
+          lt: new Date(year, month, 1)
+        }
+      }
+    });
+
+    if (existingPayment) {
+      return res.status(400).json({
+        status: "error",
+        message: `Salary already paid for ${month}/${year}. Invoice: ${existingPayment.invoiceNumber}`
+      });
+    }
+
+    const finalGrossSalary = parseFloat(grossSalary);
+    const finalDeductions = parseFloat(deductions || 0);
+    const finalBonus = parseFloat(bonus || 0);
+    const finalNetPay = netPay !== undefined ? parseFloat(netPay) : (finalGrossSalary - finalDeductions + finalBonus);
+
+    // Generate invoice number
+    const today = new Date();
+    const dateStr = today.toISOString().split('T')[0].replace(/-/g, '');
+    
+    const todayStart = new Date(today.setHours(0, 0, 0, 0));
+    const todayEnd = new Date(today.setHours(23, 59, 59, 999));
+    
+    const todayCount = await prisma.invoice.count({
+      where: {
+        schoolId,
+        createdAt: {
+          gte: todayStart,
+          lte: todayEnd
+        }
+      }
+    });
+
+    const sequence = String(todayCount + 1).padStart(4, '0');
+    const invoiceNumber = `SAL-${dateStr}-${sequence}`;
+
+    // Create salary payment invoice
+    const invoice = await prisma.invoice.create({
+      data: {
+        invoiceNumber,
+        type: "SALARY_PAYMENT",
+        status: "PAID",
+        schoolId,
+        clientName: `${employee.firstName} ${employee.lastName}`,
+        description: `Salary payment for ${month}/${year}`,
+        notes: remarks || null,
+        subtotal: finalGrossSalary,
+        taxAmount: 0,
+        discountAmount: finalDeductions,
+        totalAmount: finalNetPay,
+        invoiceDate: new Date(paymentDate),
+        dueDate: new Date(paymentDate),
+        paidDate: new Date(paymentDate),
+        paymentMethod,
+        relatedEmployeeId: employeeId,
+        createdBy: userId,
+        issuedBy: userId,
+        items: {
+          create: [
+            {
+              description: `Gross Salary - ${month}/${year}`,
+              quantity: 1,
+              unitPrice: finalGrossSalary,
+              amount: finalGrossSalary
+            },
+            ...(finalBonus > 0 ? [{
+              description: "Bonus",
+              quantity: 1,
+              unitPrice: finalBonus,
+              amount: finalBonus
+            }] : []),
+            ...(finalDeductions > 0 ? [{
+              description: "Deductions",
+              quantity: 1,
+              unitPrice: -finalDeductions,
+              amount: -finalDeductions
+            }] : [])
+          ]
+        }
+      },
+      include: {
+        items: true
+      }
+    });
+
+    return res.status(201).json({
+      status: "success",
+      message: "Salary payment recorded successfully",
+      data: {
+        invoiceNumber: invoice.invoiceNumber,
+        employeeName: `${employee.firstName} ${employee.lastName}`,
+        month,
+        year,
+        grossSalary: finalGrossSalary,
+        deductions: finalDeductions,
+        bonus: finalBonus,
+        netPay: finalNetPay,
+        paymentDate: invoice.paidDate
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/accountant/salary/:invoiceId/payslip
+ * Get payslip data for a salary payment
+ */
+router.get("/salary/:invoiceId/payslip", async (req, res, next) => {
+  try {
+    const schoolId = req.user.schoolId;
+    const { invoiceId } = req.params;
+
+    const invoice = await prisma.invoice.findFirst({
+      where: {
+        id: invoiceId,
+        schoolId,
+        type: "SALARY_PAYMENT"
+      },
+      include: {
+        items: true,
+        relatedEmployee: {
+          select: {
+            firstName: true,
+            lastName: true,
+            email: true,
+            role: true
+          }
+        }
+      }
+    });
+
+    if (!invoice) {
+      return res.status(404).json({
+        status: "error",
+        message: "Salary record not found"
+      });
+    }
+
+    // Get school details
+    const school = await prisma.school.findUnique({
+      where: { id: schoolId },
+      select: {
+        name: true,
+        code: true,
+        address: true
+      }
+    });
+
+    return res.json({
+      status: "success",
+      data: {
+        payslip: {
+          payslipNumber: invoice.invoiceNumber,
+          month: invoice.description,
+          paymentDate: invoice.paidDate
+        },
+        school,
+        employee: {
+          name: invoice.clientName,
+          email: invoice.relatedEmployee?.email,
+          role: invoice.relatedEmployee?.role,
+          designation: invoice.relatedEmployee?.role
+        },
+        salary: {
+          grossSalary: Number(invoice.subtotal),
+          deductions: Number(invoice.discountAmount),
+          bonus: invoice.items.find(i => i.description.includes("Bonus"))?.amount || 0,
+          netPay: Number(invoice.totalAmount)
+        },
+        payment: {
+          method: invoice.paymentMethod,
+          date: invoice.paidDate
+        },
+        breakdown: invoice.items.map(item => ({
+          description: item.description,
+          amount: Number(item.amount)
+        }))
+      }
     });
   } catch (error) {
     next(error);

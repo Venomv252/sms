@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { FileText, Plus, Download, Eye, Search, Filter, Edit, Trash2, CheckCircle, XCircle } from "lucide-react";
+import { FileText, Plus, Download, Eye, Search, Filter, Edit, Trash2, CheckCircle, XCircle, Printer } from "lucide-react";
 import { apiGet, apiPost, apiPatch, apiDelete } from "../../../api.js";
+import "./InvoiceManagement.css";
 
 export default function InvoiceManagement({ setError, setMessage }) {
   const [invoices, setInvoices] = useState([]);
@@ -190,6 +191,16 @@ export default function InvoiceManagement({ setError, setMessage }) {
                         >
                           <Eye size={16} />
                         </button>
+                        <button 
+                          className="icon-button"
+                          title="Print Invoice"
+                          onClick={() => {
+                            handleViewInvoice(invoice.id);
+                            setTimeout(() => window.print(), 500);
+                          }}
+                        >
+                          <Printer size={16} />
+                        </button>
                         {invoice.status === 'ISSUED' && (
                           <button 
                             className="icon-button"
@@ -340,13 +351,68 @@ function CreateInvoiceModal({ onClose, onSuccess, setError }) {
   const totals = calculateTotal();
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '800px', maxHeight: '90vh', overflow: 'auto' }}>
-        <div className="modal-header">
-          <h3><FileText size={20} /> Create New Invoice</h3>
-          <button onClick={onClose} className="modal-close">×</button>
+    <div 
+      className="modal-overlay" 
+      onClick={onClose} 
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: 'rgba(0, 0, 0, 0.85)',
+        backdropFilter: 'blur(4px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 9999,
+        padding: '20px'
+      }}
+    >
+      <div 
+        className="modal-content" 
+        onClick={(e) => e.stopPropagation()} 
+        style={{ 
+          maxWidth: '900px',
+          width: '100%',
+          maxHeight: '90vh',
+          overflow: 'auto',
+          backgroundColor: '#ffffff',
+          borderRadius: '12px',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+          position: 'relative',
+          zIndex: 10000
+        }}
+      >
+        <div className="modal-header" style={{
+          padding: '20px 24px',
+          borderBottom: '2px solid #e5e7eb',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          backgroundColor: '#f9fafb',
+          position: 'sticky',
+          top: 0,
+          zIndex: 10
+        }}>
+          <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '20px', fontWeight: 'bold', color: '#111827' }}>
+            <FileText size={20} /> Create New Invoice
+          </h3>
+          <button 
+            onClick={onClose} 
+            className="modal-close" 
+            style={{
+              fontSize: '28px',
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              color: '#6b7280',
+              lineHeight: 1,
+              padding: '0 8px'
+            }}
+          >×</button>
         </div>
-        <form onSubmit={handleSubmit} style={{ padding: '24px' }}>
+        <form onSubmit={handleSubmit} style={{ padding: '24px', backgroundColor: '#ffffff' }}>
           <div className="director-create-grid">
             <label>
               Invoice Type *
@@ -578,86 +644,167 @@ function ViewInvoiceModal({ invoice, onClose }) {
     return colors[status] || '#6b7280';
   };
 
+  const handlePrint = () => {
+    window.print();
+  };
+
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '800px', maxHeight: '90vh', overflow: 'auto' }}>
-        <div className="modal-header">
-          <h3><FileText size={20} /> Invoice Details</h3>
-          <button onClick={onClose} className="modal-close">×</button>
+    <div 
+      className="modal-overlay invoice-modal-overlay" 
+      onClick={onClose} 
+      style={{ 
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: 'rgba(0, 0, 0, 0.85)',
+        backdropFilter: 'blur(4px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 9999,
+        padding: '20px'
+      }}
+    >
+      <div 
+        className="modal-content invoice-view-modal" 
+        onClick={(e) => e.stopPropagation()} 
+        style={{ 
+          maxWidth: '900px',
+          width: '100%',
+          maxHeight: '90vh',
+          overflow: 'auto',
+          backgroundColor: '#ffffff',
+          borderRadius: '12px',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+          position: 'relative',
+          zIndex: 10000
+        }}
+      >
+        <div className="modal-header no-print" style={{
+          padding: '20px 24px',
+          borderBottom: '2px solid #e5e7eb',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          backgroundColor: '#f9fafb'
+        }}>
+          <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '20px', fontWeight: 'bold', color: '#111827' }}>
+            <FileText size={20} /> Invoice Details
+          </h3>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <button 
+              onClick={handlePrint}
+              className="icon-button"
+              title="Print Invoice"
+              style={{
+                padding: '8px 16px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                backgroundColor: '#3b82f6',
+                color: 'white',
+                border: 'none',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: '500'
+              }}
+            >
+              <Printer size={16} />
+              Print
+            </button>
+            <button 
+              onClick={onClose} 
+              className="modal-close" 
+              style={{
+                fontSize: '28px',
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#6b7280',
+                lineHeight: 1,
+                padding: '0 8px'
+              }}
+            >×</button>
+          </div>
         </div>
         
-        <div style={{ padding: '24px' }}>
+        <div className="invoice-print-content" style={{ padding: '32px', backgroundColor: '#ffffff' }}>
           {/* Invoice Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px', paddingBottom: '16px', borderBottom: '2px solid var(--rp-border)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '32px', paddingBottom: '20px', borderBottom: '2px solid #e5e7eb' }}>
             <div>
-              <h2 style={{ margin: '0 0 8px 0' }}>{invoice.invoiceNumber}</h2>
+              <h2 style={{ margin: '0 0 12px 0', fontSize: '28px', fontWeight: 'bold', color: '#111827' }}>{invoice.invoiceNumber}</h2>
               <span 
                 style={{ 
                   display: 'inline-block',
-                  padding: '4px 12px',
-                  borderRadius: '12px',
-                  fontSize: '12px',
+                  padding: '6px 16px',
+                  borderRadius: '20px',
+                  fontSize: '13px',
                   fontWeight: 'bold',
                   background: getStatusColor(invoice.status),
-                  color: 'white'
+                  color: 'white',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.5px'
                 }}
               >
                 {invoice.status}
               </span>
             </div>
-            <div style={{ textAlign: 'right' }}>
-              <div><strong>Invoice Date:</strong> {new Date(invoice.invoiceDate).toLocaleDateString()}</div>
+            <div style={{ textAlign: 'right', fontSize: '14px', lineHeight: '1.8' }}>
+              <div style={{ marginBottom: '4px' }}><strong style={{ color: '#374151' }}>Invoice Date:</strong> <span style={{ color: '#6b7280' }}>{new Date(invoice.invoiceDate).toLocaleDateString()}</span></div>
               {invoice.dueDate && (
-                <div><strong>Due Date:</strong> {new Date(invoice.dueDate).toLocaleDateString()}</div>
+                <div style={{ marginBottom: '4px' }}><strong style={{ color: '#374151' }}>Due Date:</strong> <span style={{ color: '#6b7280' }}>{new Date(invoice.dueDate).toLocaleDateString()}</span></div>
               )}
               {invoice.paidDate && (
-                <div style={{ color: '#10b981' }}><strong>Paid Date:</strong> {new Date(invoice.paidDate).toLocaleDateString()}</div>
+                <div style={{ color: '#10b981', fontWeight: '500' }}><strong>Paid Date:</strong> {new Date(invoice.paidDate).toLocaleDateString()}</div>
               )}
             </div>
           </div>
 
           {/* Client Information */}
-          <div style={{ marginBottom: '24px' }}>
-            <h4 style={{ marginBottom: '8px' }}>Bill To:</h4>
-            <div style={{ padding: '12px', background: 'var(--rp-hover)', borderRadius: '8px' }}>
-              <div style={{ marginBottom: '4px' }}><strong>{invoice.clientName}</strong></div>
-              {invoice.clientEmail && <div style={{ fontSize: '14px', color: 'var(--rp-muted)' }}>{invoice.clientEmail}</div>}
-              {invoice.clientPhone && <div style={{ fontSize: '14px', color: 'var(--rp-muted)' }}>{invoice.clientPhone}</div>}
-              {invoice.clientAddress && <div style={{ fontSize: '14px', color: 'var(--rp-muted)', marginTop: '4px' }}>{invoice.clientAddress}</div>}
+          <div style={{ marginBottom: '32px' }}>
+            <h4 style={{ marginBottom: '12px', fontSize: '14px', fontWeight: '600', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Bill To:</h4>
+            <div style={{ padding: '16px', backgroundColor: '#f9fafb', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+              <div style={{ marginBottom: '6px', fontSize: '16px', fontWeight: 'bold', color: '#111827' }}>{invoice.clientName}</div>
+              {invoice.clientEmail && <div style={{ fontSize: '14px', color: '#6b7280', marginBottom: '4px' }}>{invoice.clientEmail}</div>}
+              {invoice.clientPhone && <div style={{ fontSize: '14px', color: '#6b7280', marginBottom: '4px' }}>{invoice.clientPhone}</div>}
+              {invoice.clientAddress && <div style={{ fontSize: '14px', color: '#6b7280', marginTop: '8px' }}>{invoice.clientAddress}</div>}
             </div>
           </div>
 
           {/* Description */}
-          <div style={{ marginBottom: '24px' }}>
-            <h4 style={{ marginBottom: '8px' }}>Description:</h4>
-            <p style={{ margin: 0, color: 'var(--rp-muted)' }}>{invoice.description}</p>
+          <div style={{ marginBottom: '32px' }}>
+            <h4 style={{ marginBottom: '8px', fontSize: '14px', fontWeight: '600', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Description:</h4>
+            <p style={{ margin: 0, color: '#374151', fontSize: '14px', lineHeight: '1.6' }}>{invoice.description}</p>
             {invoice.notes && (
               <>
-                <h4 style={{ marginTop: '12px', marginBottom: '8px' }}>Notes:</h4>
-                <p style={{ margin: 0, color: 'var(--rp-muted)', fontSize: '14px' }}>{invoice.notes}</p>
+                <h4 style={{ marginTop: '16px', marginBottom: '8px', fontSize: '14px', fontWeight: '600', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Notes:</h4>
+                <p style={{ margin: 0, color: '#6b7280', fontSize: '13px', lineHeight: '1.6' }}>{invoice.notes}</p>
               </>
             )}
           </div>
 
           {/* Invoice Items */}
-          <div style={{ marginBottom: '24px' }}>
-            <h4 style={{ marginBottom: '12px' }}>Items:</h4>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <div style={{ marginBottom: '32px' }}>
+            <h4 style={{ marginBottom: '16px', fontSize: '14px', fontWeight: '600', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Items:</h4>
+            <table style={{ width: '100%', borderCollapse: 'collapse', border: '1px solid #e5e7eb' }}>
               <thead>
-                <tr style={{ background: 'var(--rp-hover)' }}>
-                  <th style={{ padding: '12px', textAlign: 'left', borderBottom: '2px solid var(--rp-border)' }}>Description</th>
-                  <th style={{ padding: '12px', textAlign: 'center', borderBottom: '2px solid var(--rp-border)' }}>Qty</th>
-                  <th style={{ padding: '12px', textAlign: 'right', borderBottom: '2px solid var(--rp-border)' }}>Unit Price</th>
-                  <th style={{ padding: '12px', textAlign: 'right', borderBottom: '2px solid var(--rp-border)' }}>Amount</th>
+                <tr style={{ backgroundColor: '#f9fafb' }}>
+                  <th style={{ padding: '14px 12px', textAlign: 'left', borderBottom: '2px solid #e5e7eb', fontSize: '13px', fontWeight: '600', color: '#374151', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Description</th>
+                  <th style={{ padding: '14px 12px', textAlign: 'center', borderBottom: '2px solid #e5e7eb', fontSize: '13px', fontWeight: '600', color: '#374151', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Qty</th>
+                  <th style={{ padding: '14px 12px', textAlign: 'right', borderBottom: '2px solid #e5e7eb', fontSize: '13px', fontWeight: '600', color: '#374151', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Unit Price</th>
+                  <th style={{ padding: '14px 12px', textAlign: 'right', borderBottom: '2px solid #e5e7eb', fontSize: '13px', fontWeight: '600', color: '#374151', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Amount</th>
                 </tr>
               </thead>
               <tbody>
                 {invoice.items.map((item, index) => (
-                  <tr key={item.id || index}>
-                    <td style={{ padding: '12px', borderBottom: '1px solid var(--rp-border)' }}>{item.description}</td>
-                    <td style={{ padding: '12px', textAlign: 'center', borderBottom: '1px solid var(--rp-border)' }}>{item.quantity}</td>
-                    <td style={{ padding: '12px', textAlign: 'right', borderBottom: '1px solid var(--rp-border)' }}>₹{item.unitPrice.toFixed(2)}</td>
-                    <td style={{ padding: '12px', textAlign: 'right', borderBottom: '1px solid var(--rp-border)' }}>₹{item.amount.toFixed(2)}</td>
+                  <tr key={item.id || index} style={{ borderBottom: '1px solid #e5e7eb' }}>
+                    <td style={{ padding: '14px 12px', fontSize: '14px', color: '#374151' }}>{item.description}</td>
+                    <td style={{ padding: '14px 12px', textAlign: 'center', fontSize: '14px', color: '#374151' }}>{item.quantity}</td>
+                    <td style={{ padding: '14px 12px', textAlign: 'right', fontSize: '14px', color: '#374151' }}>₹{item.unitPrice.toFixed(2)}</td>
+                    <td style={{ padding: '14px 12px', textAlign: 'right', fontSize: '14px', fontWeight: '500', color: '#111827' }}>₹{item.amount.toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -665,41 +812,203 @@ function ViewInvoiceModal({ invoice, onClose }) {
           </div>
 
           {/* Totals */}
-          <div style={{ padding: '16px', background: 'var(--rp-hover)', borderRadius: '8px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-              <span>Subtotal:</span>
-              <strong>₹{invoice.subtotal.toFixed(2)}</strong>
+          <div style={{ padding: '20px', backgroundColor: '#f9fafb', borderRadius: '8px', border: '1px solid #e5e7eb' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '14px' }}>
+              <span style={{ color: '#6b7280' }}>Subtotal:</span>
+              <strong style={{ color: '#111827' }}>₹{invoice.subtotal.toFixed(2)}</strong>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', color: 'var(--rp-muted)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '14px', color: '#6b7280' }}>
               <span>Tax:</span>
               <span>₹{invoice.taxAmount.toFixed(2)}</span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', color: 'var(--rp-muted)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', fontSize: '14px', color: '#6b7280' }}>
               <span>Discount:</span>
               <span>-₹{invoice.discountAmount.toFixed(2)}</span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '20px', paddingTop: '12px', borderTop: '2px solid var(--rp-border)' }}>
-              <strong>Total Amount:</strong>
-              <strong style={{ color: 'var(--rp-primary)' }}>₹{invoice.totalAmount.toFixed(2)}</strong>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '20px', paddingTop: '16px', borderTop: '2px solid #d1d5db' }}>
+              <strong style={{ color: '#111827' }}>Total Amount:</strong>
+              <strong style={{ color: '#3b82f6' }}>₹{invoice.totalAmount.toFixed(2)}</strong>
             </div>
           </div>
 
           {/* Payment Information */}
           {(invoice.paymentMethod || invoice.transactionId) && (
-            <div style={{ marginTop: '24px', padding: '12px', background: '#10b98120', borderRadius: '8px', border: '1px solid #10b981' }}>
-              <h4 style={{ margin: '0 0 8px 0', color: '#10b981' }}>Payment Information</h4>
-              {invoice.paymentMethod && <div style={{ fontSize: '14px' }}><strong>Method:</strong> {invoice.paymentMethod}</div>}
-              {invoice.transactionId && <div style={{ fontSize: '14px' }}><strong>Transaction ID:</strong> {invoice.transactionId}</div>}
-              {invoice.paymentReference && <div style={{ fontSize: '14px' }}><strong>Reference:</strong> {invoice.paymentReference}</div>}
+            <div style={{ marginTop: '32px', padding: '16px', backgroundColor: '#ecfdf5', borderRadius: '8px', border: '1px solid #10b981' }}>
+              <h4 style={{ margin: '0 0 12px 0', color: '#059669', fontSize: '14px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Payment Information</h4>
+              {invoice.paymentMethod && <div style={{ fontSize: '14px', marginBottom: '4px', color: '#047857' }}><strong>Method:</strong> {invoice.paymentMethod}</div>}
+              {invoice.transactionId && <div style={{ fontSize: '14px', marginBottom: '4px', color: '#047857' }}><strong>Transaction ID:</strong> {invoice.transactionId}</div>}
+              {invoice.paymentReference && <div style={{ fontSize: '14px', color: '#047857' }}><strong>Reference:</strong> {invoice.paymentReference}</div>}
             </div>
           )}
 
-          <div style={{ marginTop: '24px', display: 'flex', justifyContent: 'flex-end' }}>
-            <button onClick={onClose} className="director-submit">
+          <div className="no-print" style={{ marginTop: '32px', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+            <button 
+              onClick={handlePrint}
+              className="director-submit"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 20px',
+                backgroundColor: '#3b82f6',
+                color: 'white',
+                border: 'none',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: '500'
+              }}
+            >
+              <Printer size={16} />
+              Print Invoice
+            </button>
+            <button 
+              onClick={onClose} 
+              className="director-submit" 
+              style={{
+                padding: '10px 20px',
+                backgroundColor: '#6b7280',
+                color: 'white',
+                border: 'none',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: '500'
+              }}
+            >
               Close
             </button>
           </div>
         </div>
+
+        {/* Print-specific styles */}
+        <style>{`
+          @media print {
+            /* Force white background */
+            * {
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            
+            html, body {
+              background: white !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              height: auto !important;
+              overflow: visible !important;
+            }
+            
+            /* Hide everything except our modal */
+            body > *:not(.invoice-modal-overlay) {
+              display: none !important;
+            }
+            
+            /* Show and position modal for print */
+            .invoice-modal-overlay {
+              position: static !important;
+              background: white !important;
+              display: block !important;
+              padding: 0 !important;
+              height: auto !important;
+              overflow: visible !important;
+            }
+            
+            .invoice-view-modal {
+              position: static !important;
+              width: 100% !important;
+              max-width: 100% !important;
+              max-height: none !important;
+              height: auto !important;
+              overflow: visible !important;
+              box-shadow: none !important;
+              border-radius: 0 !important;
+              margin: 0 !important;
+              padding: 0 !important;
+              background: white !important;
+              display: block !important;
+            }
+            
+            /* Hide interactive elements */
+            .no-print,
+            .modal-close,
+            button,
+            .modal-header button {
+              display: none !important;
+            }
+            
+            /* Style the header for print */
+            .modal-header {
+              background: white !important;
+              border-bottom: 2px solid #333 !important;
+              padding: 10mm 0 !important;
+            }
+            
+            .modal-header h3 {
+              color: #000 !important;
+              font-size: 18pt !important;
+            }
+            
+            /* Content styling */
+            .invoice-print-content {
+              padding: 5mm !important;
+              background: white !important;
+            }
+            
+            /* Typography for print */
+            h1, h2 {
+              font-size: 20pt !important;
+              color: #000 !important;
+              margin: 0 0 5mm 0 !important;
+            }
+            
+            h3, h4 {
+              font-size: 12pt !important;
+              color: #333 !important;
+              margin: 3mm 0 2mm 0 !important;
+            }
+            
+            p, div, span, td, th {
+              font-size: 10pt !important;
+              color: #000 !important;
+              line-height: 1.4 !important;
+            }
+            
+            /* Table styling */
+            table {
+              width: 100% !important;
+              border-collapse: collapse !important;
+              margin: 3mm 0 !important;
+            }
+            
+            th, td {
+              border: 1px solid #333 !important;
+              padding: 2mm !important;
+              text-align: left !important;
+            }
+            
+            th {
+              background: #f5f5f5 !important;
+              font-weight: bold !important;
+            }
+            
+            /* Page settings */
+            @page {
+              size: A4 portrait;
+              margin: 15mm;
+            }
+            
+            /* Prevent page breaks */
+            table, 
+            .invoice-print-content > div {
+              page-break-inside: avoid !important;
+            }
+            
+            /* Spacing */
+            .invoice-print-content > div {
+              margin-bottom: 5mm !important;
+            }
+          }
+        `}</style>
       </div>
     </div>
   );
