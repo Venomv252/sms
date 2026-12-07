@@ -18,11 +18,11 @@ export default function SalaryManagement({ setError, setMessage }) {
     try {
       setLoading(true);
       if (activeTab === "employees") {
-        const response = await apiGet("/accountant/employees");
-        setEmployees(response.data || []);
+        const data = await apiGet("/accountant/employees");
+        setEmployees(data || []);
       } else if (activeTab === "records") {
-        const response = await apiGet("/accountant/salary-records");
-        setSalaryRecords(response.data || []);
+        const data = await apiGet("/accountant/salary-records");
+        setSalaryRecords(data || []);
       }
     } catch (err) {
       setError(err.message || "Failed to fetch data");

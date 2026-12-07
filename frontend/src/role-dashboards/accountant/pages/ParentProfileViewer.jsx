@@ -1,4 +1,4 @@
-ï»¿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Search, Users, Edit2, Save, X, Phone, Mail, MapPin, Briefcase, User } from "lucide-react";
 import { apiGet, apiPatch } from "../../../api.js";
 
@@ -158,7 +158,7 @@ export default function ParentProfileViewer({ setError, setMessage }) {
                   </div>
                   <div style={{ fontSize: "12px", color: "#666" }}>
                     {parent.children?.length || 0} {parent.children?.length === 1 ? "child" : "children"}
-                    {parent.phoneNumber && ` â€¢ ${parent.phoneNumber}`}
+                    {parent.phoneNumber && ` • ${parent.phoneNumber}`}
                   </div>
                 </div>
               ))
@@ -175,7 +175,7 @@ export default function ParentProfileViewer({ setError, setMessage }) {
                   {selectedParent.user?.firstName} {selectedParent.user?.lastName}
                 </h3>
                 <div style={{ fontSize: "13px", color: "#666" }}>
-                  Parent Account â€¢ {selectedParent.children?.length || 0} {selectedParent.children?.length === 1 ? "Child" : "Children"}
+                  Parent Account • {selectedParent.children?.length || 0} {selectedParent.children?.length === 1 ? "Child" : "Children"}
                 </div>
               </div>
               {!editMode ? (
@@ -424,7 +424,7 @@ export default function ParentProfileViewer({ setError, setMessage }) {
                           Grade {child.grade} - Section {child.section}
                         </div>
                         <div style={{ fontSize: "12px", color: "#666" }}>
-                          Roll: {child.rollNumber} â€¢ Admission: {child.admissionNumber}
+                          Roll: {child.rollNumber} • Admission: {child.admissionNumber}
                         </div>
                       </div>
                     ))}

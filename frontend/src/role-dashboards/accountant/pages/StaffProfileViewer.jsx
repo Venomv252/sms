@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Search, Briefcase, Edit2, Save, X, Phone, Mail, MapPin, User, Calendar } from "lucide-react";
 import { apiGet, apiPatch } from "../../../api.js";
 
@@ -157,7 +157,7 @@ export default function StaffProfileViewer({ setError, setMessage }) {
                     {member.name}
                   </div>
                   <div style={{ fontSize: "12px", color: "#666" }}>
-                    {member.role} • {member.department}
+                    {member.role} � {member.department}
                   </div>
                 </div>
               ))
@@ -174,7 +174,7 @@ export default function StaffProfileViewer({ setError, setMessage }) {
                   {selectedStaff.user?.firstName} {selectedStaff.user?.lastName}
                 </h3>
                 <div style={{ fontSize: "13px", color: "#666" }}>
-                  {selectedStaff.role || selectedStaff.user?.role} • {selectedStaff.department || "General"}
+                  {selectedStaff.role || selectedStaff.user?.role} � {selectedStaff.department || "General"}
                 </div>
               </div>
               {!editMode ? (
@@ -401,7 +401,7 @@ export default function StaffProfileViewer({ setError, setMessage }) {
 
                 <div style={{ marginBottom: "16px" }}>
                   <label style={{ fontSize: "12px", color: "#999", display: "block", marginBottom: "4px" }}>
-                    💰 Monthly Salary
+                    ?? Monthly Salary
                   </label>
                   {editMode ? (
                     <input

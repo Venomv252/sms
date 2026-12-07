@@ -9,40 +9,51 @@ router.use(auth);
 router.use(allowRoles("ACCOUNTANT"));
 
 /**
+ * GET /api/accountant/bills
+ * Get all bills (vendor bills, utilities, expenses)
+ * This is a placeholder until proper Bill model is added to schema
+ */
+router.get("/bills", async (req, res, next) => {
+  try {
+    // For now, return empty array as Bill model doesn't exist yet
+    // TODO: Add Bill model to Prisma schema and implement proper bill tracking
+    return res.json({
+      status: "success",
+      data: []
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
  * GET /api/accountant/invoices
- * Get all invoices (fee payments)
+ * Get all invoices
  */
 router.get("/invoices", async (req, res, next) => {
   try {
     const schoolId = req.user.schoolId;
     const { type = "all" } = req.query;
 
-    const where = {
-      student: { user: { schoolId } }
-    };
+    const where = { schoolId };
 
-    // Filter by type
-    if (type === "paid") {
-      where.status = "PAID";
-    } else if (type === "pending") {
-      where.status = { in: ["PENDING", "PARTIAL"] };
-    } else if (type === "overdue") {
-      where.status = "OVERDUE";
+    // Filter by invoice type
+    if (type !== "all") {
+      const typeMap = {
+        bill: "BILL_PAYMENT",
+        salary: "SALARY_PAYMENT",
+        fee: "FEE_RECEIPT",
+        other: "OTHER"
+      };
+      if (typeMap[type]) {
+        where.type = typeMap[type];
+      }
     }
 
-    const invoices = await prisma.feePayment.findMany({
+    const invoices = await prisma.invoice.findMany({
       where,
       include: {
-        student: {
-          include: {
-            user: {
-              select: {
-                firstName: true,
-                lastName: true
-              }
-            }
-          }
-        }
+        items: true
       },
       orderBy: {
         createdAt: "desc"
@@ -52,25 +63,476 @@ router.get("/invoices", async (req, res, next) => {
 
     const formattedInvoices = invoices.map(invoice => ({
       id: invoice.id,
-      invoiceNumber: `INV-${invoice.id.slice(0, 8).toUpperCase()}`,
-      studentName: `${invoice.student.user.firstName} ${invoice.student.user.lastName}`,
-      studentId: invoice.studentId,
-      rollNumber: invoice.student.rollNumber,
-      class: `${invoice.student.grade}-${invoice.student.section}`,
-      amount: Number(invoice.amount),
+      invoiceNumber: invoice.invoiceNumber,
+      type: invoice.type.toLowerCase().replace('_', '-'),
+      clientName: invoice.clientName,
+      description: invoice.description,
+      amount: Number(invoice.totalAmount),
+      subtotal: Number(invoice.subtotal),
+      taxAmount: Number(invoice.taxAmount),
+      discountAmount: Number(invoice.discountAmount),
       status: invoice.status,
-      term: invoice.term,
-      academicYear: invoice.academicYear,
+      date: invoice.invoiceDate,
       dueDate: invoice.dueDate,
-      paymentDate: invoice.paymentDate,
+      paidDate: invoice.paidDate,
       paymentMethod: invoice.paymentMethod,
       transactionId: invoice.transactionId,
+      items: invoice.items.map(item => ({
+        id: item.id,
+        description: item.description,
+        quantity: item.quantity,
+        unitPrice: Number(item.unitPrice),
+        amount: Number(item.amount)
+      })),
       createdAt: invoice.createdAt
     }));
 
     return res.json({
       status: "success",
       data: formattedInvoices
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * POST /api/accountant/invoices
+ * Create a new invoice
+ */
+router.post("/invoices", async (req, res, next) => {
+  try {
+    const schoolId = req.user.schoolId;
+    const userId = req.user.id;
+    const {
+      type,
+      clientName,
+      clientEmail,
+      clientPhone,
+      clientAddress,
+      description,
+      notes,
+      items,
+      taxAmount,
+      discountAmount,
+      invoiceDate,
+      dueDate,
+      status,
+      paymentMethod,
+      transactionId,
+      paymentReference,
+      relatedFeeId,
+      relatedEmployeeId
+    } = req.body;
+
+    // Validate required fields
+    if (!type || !clientName || !description || !items || items.length === 0) {
+      return res.status(400).json({
+        status: "error",
+        message: "Type, client name, description, and at least one item are required"
+      });
+    }
+
+    // Validate invoice type
+    const validTypes = ["BILL_PAYMENT", "SALARY_PAYMENT", "FEE_RECEIPT", "OTHER"];
+    const typeUpper = type.toUpperCase().replace('-', '_');
+    if (!validTypes.includes(typeUpper)) {
+      return res.status(400).json({
+        status: "error",
+        message: "Invalid invoice type"
+      });
+    }
+
+    // Validate and calculate amounts
+    let calculatedSubtotal = 0;
+    const validatedItems = [];
+
+    for (const item of items) {
+      if (!item.description || !item.quantity || !item.unitPrice) {
+        return res.status(400).json({
+          status: "error",
+          message: "Each item must have description, quantity, and unit price"
+        });
+      }
+
+      const quantity = parseInt(item.quantity);
+      const unitPrice = parseFloat(item.unitPrice);
+
+      if (quantity <= 0 || unitPrice < 0) {
+        return res.status(400).json({
+          status: "error",
+          message: "Quantity must be positive and unit price cannot be negative"
+        });
+      }
+
+      const amount = quantity * unitPrice;
+      calculatedSubtotal += amount;
+
+      validatedItems.push({
+        description: item.description,
+        quantity,
+        unitPrice,
+        amount
+      });
+    }
+
+    const tax = parseFloat(taxAmount || 0);
+    const discount = parseFloat(discountAmount || 0);
+    const totalAmount = calculatedSubtotal + tax - discount;
+
+    if (totalAmount < 0) {
+      return res.status(400).json({
+        status: "error",
+        message: "Total amount cannot be negative"
+      });
+    }
+
+    // Generate invoice number: INV-YYYYMMDD-XXXX
+    const today = new Date();
+    const dateStr = today.toISOString().split('T')[0].replace(/-/g, '');
+    
+    // Get count of invoices created today for this school
+    const todayStart = new Date(today.setHours(0, 0, 0, 0));
+    const todayEnd = new Date(today.setHours(23, 59, 59, 999));
+    
+    const todayCount = await prisma.invoice.count({
+      where: {
+        schoolId,
+        createdAt: {
+          gte: todayStart,
+          lte: todayEnd
+        }
+      }
+    });
+
+    const sequence = String(todayCount + 1).padStart(4, '0');
+    const invoiceNumber = `INV-${dateStr}-${sequence}`;
+
+    // Create invoice with items in a transaction
+    const invoice = await prisma.$transaction(async (tx) => {
+      const newInvoice = await tx.invoice.create({
+        data: {
+          invoiceNumber,
+          type: typeUpper,
+          status: status || "ISSUED",
+          schoolId,
+          clientName,
+          clientEmail: clientEmail || null,
+          clientPhone: clientPhone || null,
+          clientAddress: clientAddress || null,
+          description,
+          notes: notes || null,
+          subtotal: calculatedSubtotal,
+          taxAmount: tax,
+          discountAmount: discount,
+          totalAmount,
+          invoiceDate: invoiceDate ? new Date(invoiceDate) : new Date(),
+          dueDate: dueDate ? new Date(dueDate) : null,
+          paymentMethod: paymentMethod || null,
+          transactionId: transactionId || null,
+          paymentReference: paymentReference || null,
+          relatedFeeId: relatedFeeId || null,
+          relatedEmployeeId: relatedEmployeeId || null,
+          createdBy: userId,
+          issuedBy: status === "ISSUED" ? userId : null,
+          items: {
+            create: validatedItems
+          }
+        },
+        include: {
+          items: true
+        }
+      });
+
+      return newInvoice;
+    });
+
+    return res.status(201).json({
+      status: "success",
+      message: "Invoice created successfully",
+      data: {
+        id: invoice.id,
+        invoiceNumber: invoice.invoiceNumber,
+        type: invoice.type,
+        clientName: invoice.clientName,
+        totalAmount: Number(invoice.totalAmount),
+        status: invoice.status,
+        invoiceDate: invoice.invoiceDate,
+        items: invoice.items.map(item => ({
+          id: item.id,
+          description: item.description,
+          quantity: item.quantity,
+          unitPrice: Number(item.unitPrice),
+          amount: Number(item.amount)
+        }))
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/accountant/invoices/:id
+ * Get a single invoice by ID
+ */
+router.get("/invoices/:id", async (req, res, next) => {
+  try {
+    const schoolId = req.user.schoolId;
+    const { id } = req.params;
+
+    const invoice = await prisma.invoice.findFirst({
+      where: {
+        id,
+        schoolId
+      },
+      include: {
+        items: true
+      }
+    });
+
+    if (!invoice) {
+      return res.status(404).json({
+        status: "error",
+        message: "Invoice not found"
+      });
+    }
+
+    return res.json({
+      status: "success",
+      data: {
+        id: invoice.id,
+        invoiceNumber: invoice.invoiceNumber,
+        type: invoice.type,
+        status: invoice.status,
+        clientName: invoice.clientName,
+        clientEmail: invoice.clientEmail,
+        clientPhone: invoice.clientPhone,
+        clientAddress: invoice.clientAddress,
+        description: invoice.description,
+        notes: invoice.notes,
+        subtotal: Number(invoice.subtotal),
+        taxAmount: Number(invoice.taxAmount),
+        discountAmount: Number(invoice.discountAmount),
+        totalAmount: Number(invoice.totalAmount),
+        invoiceDate: invoice.invoiceDate,
+        dueDate: invoice.dueDate,
+        paidDate: invoice.paidDate,
+        paymentMethod: invoice.paymentMethod,
+        transactionId: invoice.transactionId,
+        paymentReference: invoice.paymentReference,
+        items: invoice.items.map(item => ({
+          id: item.id,
+          description: item.description,
+          quantity: item.quantity,
+          unitPrice: Number(item.unitPrice),
+          amount: Number(item.amount)
+        })),
+        createdAt: invoice.createdAt,
+        updatedAt: invoice.updatedAt
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * PATCH /api/accountant/invoices/:id
+ * Update invoice (mark as paid, cancel, etc.)
+ */
+router.patch("/invoices/:id", async (req, res, next) => {
+  try {
+    const schoolId = req.user.schoolId;
+    const userId = req.user.id;
+    const { id } = req.params;
+    const {
+      status,
+      paidDate,
+      paymentMethod,
+      transactionId,
+      paymentReference,
+      cancelReason,
+      notes
+    } = req.body;
+
+    // Verify invoice belongs to this school
+    const invoice = await prisma.invoice.findFirst({
+      where: {
+        id,
+        schoolId
+      }
+    });
+
+    if (!invoice) {
+      return res.status(404).json({
+        status: "error",
+        message: "Invoice not found"
+      });
+    }
+
+    // Prepare update data
+    const updateData = {};
+
+    if (status) {
+      const validStatuses = ["DRAFT", "ISSUED", "PAID", "OVERDUE", "CANCELLED"];
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({
+          status: "error",
+          message: "Invalid status"
+        });
+      }
+      updateData.status = status;
+
+      // Set additional fields based on status
+      if (status === "PAID") {
+        updateData.paidDate = paidDate ? new Date(paidDate) : new Date();
+      } else if (status === "CANCELLED") {
+        updateData.cancelledBy = userId;
+        updateData.cancelReason = cancelReason || "Cancelled by accountant";
+      }
+    }
+
+    if (paymentMethod !== undefined) updateData.paymentMethod = paymentMethod;
+    if (transactionId !== undefined) updateData.transactionId = transactionId;
+    if (paymentReference !== undefined) updateData.paymentReference = paymentReference;
+    if (notes !== undefined) updateData.notes = notes;
+
+    // Update invoice
+    const updatedInvoice = await prisma.invoice.update({
+      where: { id },
+      data: updateData,
+      include: {
+        items: true
+      }
+    });
+
+    return res.json({
+      status: "success",
+      message: "Invoice updated successfully",
+      data: {
+        id: updatedInvoice.id,
+        invoiceNumber: updatedInvoice.invoiceNumber,
+        status: updatedInvoice.status,
+        totalAmount: Number(updatedInvoice.totalAmount),
+        paidDate: updatedInvoice.paidDate,
+        paymentMethod: updatedInvoice.paymentMethod,
+        transactionId: updatedInvoice.transactionId
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * DELETE /api/accountant/invoices/:id
+ * Delete an invoice (only if in DRAFT status)
+ */
+router.delete("/invoices/:id", async (req, res, next) => {
+  try {
+    const schoolId = req.user.schoolId;
+    const { id } = req.params;
+
+    // Verify invoice belongs to this school
+    const invoice = await prisma.invoice.findFirst({
+      where: {
+        id,
+        schoolId
+      }
+    });
+
+    if (!invoice) {
+      return res.status(404).json({
+        status: "error",
+        message: "Invoice not found"
+      });
+    }
+
+    // Only allow deletion of draft invoices
+    if (invoice.status !== "DRAFT") {
+      return res.status(400).json({
+        status: "error",
+        message: "Only draft invoices can be deleted. Use cancel for issued invoices."
+      });
+    }
+
+    // Delete invoice (cascade will delete items)
+    await prisma.invoice.delete({
+      where: { id }
+    });
+
+    return res.json({
+      status: "success",
+      message: "Invoice deleted successfully"
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * GET /api/accountant/invoices/:id/pdf
+ * Get invoice as PDF (placeholder - would need PDF generation library)
+ */
+router.get("/invoices/:id/pdf", async (req, res, next) => {
+  try {
+    const schoolId = req.user.schoolId;
+    const { id } = req.params;
+
+    const invoice = await prisma.invoice.findFirst({
+      where: {
+        id,
+        schoolId
+      },
+      include: {
+        items: true
+      }
+    });
+
+    if (!invoice) {
+      return res.status(404).json({
+        status: "error",
+        message: "Invoice not found"
+      });
+    }
+
+    // For now, return JSON with invoice data
+    // In production, you would generate a PDF here
+    return res.json({
+      status: "success",
+      message: "PDF generation not implemented yet. Use this data to generate PDF on frontend.",
+      data: {
+        invoice: {
+          invoiceNumber: invoice.invoiceNumber,
+          invoiceDate: invoice.invoiceDate,
+          dueDate: invoice.dueDate,
+          status: invoice.status
+        },
+        client: {
+          name: invoice.clientName,
+          email: invoice.clientEmail,
+          phone: invoice.clientPhone,
+          address: invoice.clientAddress
+        },
+        items: invoice.items.map(item => ({
+          description: item.description,
+          quantity: item.quantity,
+          unitPrice: Number(item.unitPrice),
+          amount: Number(item.amount)
+        })),
+        summary: {
+          subtotal: Number(invoice.subtotal),
+          taxAmount: Number(invoice.taxAmount),
+          discountAmount: Number(invoice.discountAmount),
+          totalAmount: Number(invoice.totalAmount)
+        },
+        payment: {
+          method: invoice.paymentMethod,
+          transactionId: invoice.transactionId,
+          paidDate: invoice.paidDate
+        }
+      }
     });
   } catch (error) {
     next(error);
@@ -689,7 +1151,7 @@ router.post("/students/:studentId/fees", async (req, res, next) => {
   try {
     const schoolId = req.user.schoolId;
     const { studentId } = req.params;
-    const { feeType, amount, dueDate, remarks } = req.body;
+    const { feeType, amount, dueDate, remarks, term, academicYear } = req.body;
 
     // Validate required fields
     if (!feeType || !amount || !dueDate) {
@@ -714,13 +1176,37 @@ router.post("/students/:studentId/fees", async (req, res, next) => {
       });
     }
 
-    // Create fee payment entry
+    // Get current date for defaults
+    const currentYear = new Date().getFullYear();
+    const currentMonth = new Date().getMonth() + 1; // 1-12
+    
+    // Determine academic year (Apr-Mar cycle)
+    let defaultAcademicYear;
+    if (currentMonth >= 4) {
+      defaultAcademicYear = `${currentYear}-${(currentYear + 1) % 100}`;
+    } else {
+      defaultAcademicYear = `${currentYear - 1}-${currentYear % 100}`;
+    }
+    
+    // Determine term based on month
+    let defaultTerm;
+    if (currentMonth >= 4 && currentMonth <= 7) {
+      defaultTerm = "Term I";
+    } else if (currentMonth >= 8 && currentMonth <= 12) {
+      defaultTerm = "Term II";
+    } else {
+      defaultTerm = "Term III";
+    }
+
+    // Create fee payment entry with defaults
     const fee = await prisma.feePayment.create({
       data: {
         studentId,
         feeType,
         amount: parseFloat(amount),
         dueDate: new Date(dueDate),
+        term: term || defaultTerm,
+        academicYear: academicYear || defaultAcademicYear,
         status: "PENDING",
         remarks: remarks || null
       }

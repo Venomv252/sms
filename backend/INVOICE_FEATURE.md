@@ -1,0 +1,348 @@
+# Invoice Management Feature
+
+## Overview
+
+A comprehensive invoice management system has been implemented for the Accountant dashboard. This feature allows accountants to create, manage, and track invoices for various types of payments including bills, salaries, and fee receipts.
+
+## Database Schema
+
+### New Models Added
+
+#### Invoice Model
+- **invoiceNumber**: Auto-generated unique identifier (format: INV-YYYYMMDD-XXXX)
+- **type**: BILL_PAYMENT, SALARY_PAYMENT, FEE_RECEIPT, or OTHER
+- **status**: DRAFT, ISSUED, PAID, OVERDUE, or CANCELLED
+- **Client Information**: name, email, phone, address
+- **Financial Details**: subtotal, tax, discount, total amount
+- **Dates**: invoice date, due date, paid date
+- **Payment Info**: method, transaction ID, reference
+- **Metadata**: created by, issued by, cancelled by
+
+#### InvoiceItem Model
+- Line items for each invoice
+- Description, quantity, unit price, total amount
+- Linked to parent invoice (cascade delete)
+
+### Enums Added
+```prisma
+enum InvoiceType {
+  BILL_PAYMENT      // For vendor bills, utilities, expenses
+  SALARY_PAYMENT    // For employee salary payments
+  FEE_RECEIPT       // For student fee receipts
+  OTHER             // Other invoice types
+}
+
+enum InvoiceStatus {
+  DRAFT       // Not yet finalized
+  ISSUED      // Sent to client
+  PAID        // Payment received
+  OVERDUE     // Past due date
+  CANCELLED   // Cancelled invoice
+}
+```
+
+## Migration
+
+Migration file: `20261207135233_add_invoice_model/migration.sql`
+
+To apply the migration:
+```bash
+cd backend
+npx prisma generate
+npx prisma migrate deploy
+```
+
+## Backend API Endpoints
+
+All endpoints require ACCOUNTANT role authentication.
+
+### GET /api/accountant/invoices
+Get all invoices with optional filtering by type.
+
+**Query Parameters:**
+- `type`: Filter by invoice type (all, bill, salary, fee, other)
+
+**Response:**
+```json
+{
+  "status": "success",
+  "data": [
+    {
+      "id": "uuid",
+      "invoiceNumber": "INV-20261207-0001",
+      "type": "bill-payment",
+      "clientName": "ABC Supplies",
+      "description": "Office supplies purchase",
+      "amount": 15000,
+      "status": "ISSUED",
+      "date": "2026-12-07T00:00:00.000Z",
+      "items": [...]
+    }
+  ]
+}
+```
+
+### POST /api/accountant/invoices
+Create a new invoice.
+
+**Request Body:**
+```json
+{
+  "type": "BILL_PAYMENT",
+  "clientName": "ABC Supplies",
+  "clientEmail": "contact@abc.com",
+  "clientPhone": "+91 9876543210",
+  "clientAddress": "123 Main St, City",
+  "description": "Monthly office supplies",
+  "notes": "Payment due in 30 days",
+  "items": [
+    {
+      "description": "Paper reams",
+      "quantity": 10,
+      "unitPrice": 500
+    }
+  ],
+  "taxAmount": 900,
+  "discountAmount": 0,
+  "invoiceDate": "2026-12-07",
+  "dueDate": "2027-01-07",
+  "status": "ISSUED"
+}
+```
+
+**Response:**
+```json
+{
+  "status": "success",
+  "message": "Invoice created successfully",
+  "data": {
+    "id": "uuid",
+    "invoiceNumber": "INV-20261207-0001",
+    "totalAmount": 5900,
+    "status": "ISSUED",
+    "items": [...]
+  }
+}
+```
+
+### GET /api/accountant/invoices/:id
+Get a single invoice by ID with full details.
+
+### PATCH /api/accountant/invoices/:id
+Update invoice status or payment information.
+
+**Request Body:**
+```json
+{
+  "status": "PAID",
+  "paidDate": "2026-12-15",
+  "paymentMethod": "Bank Transfer",
+  "transactionId": "TXN123456"
+}
+```
+
+### DELETE /api/accountant/invoices/:id
+Delete a draft invoice. Only invoices with DRAFT status can be deleted.
+
+### GET /api/accountant/invoices/:id/pdf
+Get invoice data for PDF generation (placeholder endpoint).
+
+## Frontend Implementation
+
+### Component: InvoiceManagement.jsx
+
+**Location:** `sms/frontend/src/role-dashboards/accountant/pages/InvoiceManagement.jsx`
+
+**Features:**
+1. **Invoice List View**
+   - Display all invoices in a table
+   - Filter by type (all, bill, salary, fee, other)
+   - Search by invoice number, client name, or description
+   - Color-coded status badges
+   - Action buttons (view, mark as paid, delete draft)
+
+2. **Create Invoice Modal**
+   - Multi-step form with validation
+   - Dynamic line items (add/remove)
+   - Real-time total calculation
+   - Client information fields
+   - Tax and discount support
+   - Draft or Issued status selection
+
+3. **View Invoice Modal**
+   - Professional invoice preview
+   - Complete client and payment information
+   - Itemized list with totals
+   - Status indicators
+   - Payment information display
+
+**Key Functions:**
+- `fetchInvoices()`: Load invoices from API
+- `handleDelete()`: Delete draft invoices
+- `handleMarkPaid()`: Update invoice status to PAID
+- `handleViewInvoice()`: Load and display invoice details
+
+## Invoice Number Generation
+
+Format: `INV-YYYYMMDD-XXXX`
+
+Example: `INV-20261207-0001`
+
+- **INV**: Prefix
+- **YYYYMMDD**: Date of creation
+- **XXXX**: 4-digit sequence number (resets daily per school)
+
+The sequence number is auto-generated by counting invoices created on the same day for the same school.
+
+## Validation Rules
+
+### Backend Validation
+1. Required fields: type, clientName, description, items
+2. At least one item required
+3. Each item must have: description, quantity > 0, unitPrice >= 0
+4. Total amount cannot be negative
+5. Only DRAFT invoices can be deleted
+6. Valid invoice types and statuses enforced
+
+### Frontend Validation
+1. All required fields marked with *
+2. Date validation (due date >= invoice date)
+3. Number validation (quantity, prices)
+4. Real-time calculation feedback
+5. Item validation before submission
+
+## Security
+
+1. **Authentication**: All endpoints require valid JWT token
+2. **Authorization**: ACCOUNTANT role required
+3. **School Scoping**: Users can only access invoices from their school
+4. **Data Validation**: Input sanitization and type checking
+5. **Transaction Safety**: Invoice creation uses database transactions
+
+## Usage Examples
+
+### Create a Bill Payment Invoice
+```javascript
+await apiPost("/accountant/invoices", {
+  type: "BILL_PAYMENT",
+  clientName: "Office Depot",
+  description: "Quarterly office supplies",
+  items: [
+    { description: "Printer ink cartridges", quantity: 5, unitPrice: 1200 },
+    { description: "Paper reams A4", quantity: 20, unitPrice: 350 }
+  ],
+  taxAmount: 1530,
+  discountAmount: 0,
+  invoiceDate: "2026-12-07",
+  dueDate: "2027-01-07",
+  status: "ISSUED"
+});
+```
+
+### Mark Invoice as Paid
+```javascript
+await apiPatch("/accountant/invoices/invoice-id", {
+  status: "PAID",
+  paidDate: new Date().toISOString(),
+  paymentMethod: "UPI",
+  transactionId: "UPI123456789"
+});
+```
+
+### Filter Invoices
+```javascript
+// Get all salary payment invoices
+const salaryInvoices = await apiGet("/accountant/invoices?type=salary");
+
+// Get all invoices
+const allInvoices = await apiGet("/accountant/invoices?type=all");
+```
+
+## Future Enhancements
+
+1. **PDF Generation**: Implement server-side PDF generation (using libraries like PDFKit or Puppeteer)
+2. **Email Integration**: Send invoices to clients via email
+3. **Recurring Invoices**: Support for recurring billing
+4. **Payment Gateway Integration**: Direct payment processing
+5. **Multi-currency Support**: Handle invoices in different currencies
+6. **Invoice Templates**: Customizable invoice layouts
+7. **Bulk Operations**: Create multiple invoices at once
+8. **Export**: Export invoices to Excel/CSV
+9. **Analytics**: Invoice aging reports, collection metrics
+10. **Reminders**: Automatic overdue payment reminders
+
+## Testing Checklist
+
+- [ ] Create invoice with single item
+- [ ] Create invoice with multiple items
+- [ ] Add and remove items dynamically
+- [ ] Calculate totals with tax and discount
+- [ ] Save as draft
+- [ ] Issue invoice
+- [ ] Mark invoice as paid
+- [ ] Delete draft invoice
+- [ ] View invoice details
+- [ ] Filter invoices by type
+- [ ] Search invoices
+- [ ] Validate required fields
+- [ ] Test date validations
+- [ ] Test number validations
+- [ ] Test school scoping (can't access other school's invoices)
+
+## Troubleshooting
+
+### Invoice number already exists
+- This should not happen as the system generates unique numbers
+- If it occurs, check database constraints and sequence generation logic
+
+### Cannot delete invoice
+- Only DRAFT invoices can be deleted
+- Use CANCEL status for issued invoices instead
+
+### Total amount negative
+- Check that discount is not greater than subtotal + tax
+- Validation prevents submission if total is negative
+
+### Items not saving
+- Ensure all item fields (description, quantity, unitPrice) are filled
+- Check that at least one item exists before submission
+
+## Database Indexes
+
+The following indexes are created for optimal query performance:
+- `invoices_schoolId_type_status_idx`: Composite index for filtering
+- `invoices_invoiceDate_idx`: For date-based queries
+- `invoices_status_idx`: For status filtering
+- `invoices_clientName_idx`: For client search
+- `invoice_items_invoiceId_idx`: For joining items
+
+## Maintenance
+
+### Cleanup Old Invoices
+Consider implementing a cleanup job for very old cancelled or paid invoices:
+
+```sql
+-- Archive invoices older than 7 years (adjust as per requirements)
+DELETE FROM invoices 
+WHERE status IN ('CANCELLED', 'PAID') 
+AND "updatedAt" < NOW() - INTERVAL '7 years';
+```
+
+### Update Overdue Status
+Run a scheduled job to mark overdue invoices:
+
+```sql
+UPDATE invoices 
+SET status = 'OVERDUE' 
+WHERE status = 'ISSUED' 
+AND "dueDate" < NOW();
+```
+
+## Support
+
+For issues or questions about the invoice feature:
+1. Check the backend logs for error messages
+2. Verify database migrations are applied
+3. Ensure Prisma client is regenerated after schema changes
+4. Check user role and permissions
+5. Verify school ID is set correctly in the request context

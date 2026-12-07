@@ -20,8 +20,8 @@ export default function AccountantOverview({ setError, setMessage }) {
     setError("");
     
     try {
-      const response = await apiGet("/accountant/overview");
-      setStats(response.data);
+      const data = await apiGet("/accountant/overview");
+      setStats(data);
     } catch (err) {
       setError(err.message || "Unable to load overview");
     } finally {

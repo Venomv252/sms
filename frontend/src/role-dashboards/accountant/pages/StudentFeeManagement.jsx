@@ -18,6 +18,8 @@ export default function StudentFeeManagement({ setError, setMessage }) {
     feeStatus: "all", // all, pending, paid, overdue
     sortBy: "name" // name, rollNumber, pendingAmount
   });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   useEffect(() => {
     loadStudents();
@@ -26,9 +28,12 @@ export default function StudentFeeManagement({ setError, setMessage }) {
   const loadStudents = async () => {
     setLoading(true);
     try {
-      const response = await apiGet("/accountant/students");
-      setStudents(response.data || []);
+      const data = await apiGet("/accountant/students");
+      console.log("Students data:", data);
+      console.log("Students length:", data?.length);
+      setStudents(data || []);
     } catch (err) {
+      console.error("Error loading students:", err);
       setError(err.message || "Failed to load students");
     } finally {
       setLoading(false);
@@ -38,9 +43,9 @@ export default function StudentFeeManagement({ setError, setMessage }) {
   const loadStudentFees = async (studentId) => {
     setLoading(true);
     try {
-      const response = await apiGet(`/accountant/students/${studentId}/fees`);
-      setSelectedStudent(response.data.student);
-      setStudentFees(response.data.fees || []);
+      const data = await apiGet(`/accountant/students/${studentId}/fees`);
+      setSelectedStudent(data.student);
+      setStudentFees(data.fees || []);
     } catch (err) {
       setError(err.message || "Failed to load student fees");
     } finally {
@@ -89,6 +94,17 @@ export default function StudentFeeManagement({ setError, setMessage }) {
   const uniqueGrades = [...new Set(students.map(s => s.class.split('-')[0]))].sort();
   const uniqueSections = [...new Set(students.map(s => s.class.split('-')[1]))].sort();
 
+  // Pagination
+  const totalPages = Math.ceil(filteredStudents.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedStudents = filteredStudents.slice(startIndex, endIndex);
+
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters, searchQuery, itemsPerPage]);
+
   const activeFilterCount = [
     filters.grade,
     filters.section,
@@ -130,11 +146,13 @@ export default function StudentFeeManagement({ setError, setMessage }) {
         <div className="superadmin-section-title">
           <div>
             <h2 style={{ fontSize: "16px" }}>Students</h2>
-            <p style={{ fontSize: "12px" }}>Select a student to manage fees</p>
+            <p style={{ fontSize: "12px" }}>
+              Showing {startIndex + 1}-{Math.min(endIndex, filteredStudents.length)} of {filteredStudents.length}
+            </p>
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
+        <div style={{ display: "flex", gap: "8px", marginBottom: "12px" }}>
           <div style={{ position: "relative", flex: 1 }}>
             <Search size={16} style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--rp-muted)" }} />
             <input
@@ -151,9 +169,13 @@ export default function StudentFeeManagement({ setError, setMessage }) {
               }}
             />
           </div>
+        </div>
+
+        <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
           <button
             onClick={() => setShowFilterModal(true)}
             style={{
+              flex: 1,
               position: "relative",
               padding: "10px 14px",
               border: `1px solid ${activeFilterCount > 0 ? "var(--rp-green)" : "var(--rp-border)"}`,
@@ -163,6 +185,7 @@ export default function StudentFeeManagement({ setError, setMessage }) {
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
+              justifyContent: "center",
               gap: "6px",
               fontWeight: 500,
               fontSize: "13px"
@@ -190,6 +213,24 @@ export default function StudentFeeManagement({ setError, setMessage }) {
               </span>
             )}
           </button>
+
+          <select
+            value={itemsPerPage}
+            onChange={(e) => setItemsPerPage(Number(e.target.value))}
+            style={{
+              padding: "10px 12px",
+              border: "1px solid var(--rp-border)",
+              borderRadius: "8px",
+              fontSize: "13px",
+              background: "var(--rp-panel)",
+              cursor: "pointer"
+            }}
+          >
+            <option value={10}>10 per page</option>
+            <option value={25}>25 per page</option>
+            <option value={50}>50 per page</option>
+            <option value={100}>100 per page</option>
+          </select>
         </div>
 
         {activeFilterCount > 0 && (
@@ -293,7 +334,24 @@ export default function StudentFeeManagement({ setError, setMessage }) {
         )}
 
         <div style={{ flex: 1, overflowY: "auto" }}>
-          {filteredStudents.map((student) => (
+          {loading && (
+            <div style={{ textAlign: "center", padding: "40px", color: "var(--rp-muted)" }}>
+              Loading students...
+            </div>
+          )}
+          {!loading && students.length === 0 && (
+            <div style={{ textAlign: "center", padding: "40px", color: "var(--rp-muted)" }}>
+              <Search size={48} style={{ margin: "0 auto 16px", opacity: 0.3 }} />
+              <p>No students found</p>
+            </div>
+          )}
+          {!loading && filteredStudents.length === 0 && students.length > 0 && (
+            <div style={{ textAlign: "center", padding: "40px", color: "var(--rp-muted)" }}>
+              <Search size={48} style={{ margin: "0 auto 16px", opacity: 0.3 }} />
+              <p>No students match your filters</p>
+            </div>
+          )}
+          {!loading && paginatedStudents.map((student) => (
             <div
               key={student.id}
               onClick={() => loadStudentFees(student.id)}
@@ -320,6 +378,54 @@ export default function StudentFeeManagement({ setError, setMessage }) {
             </div>
           ))}
         </div>
+
+        {/* Pagination Controls */}
+        {!loading && filteredStudents.length > 0 && (
+          <div style={{
+            padding: "12px",
+            borderTop: "1px solid var(--rp-border)",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontSize: "13px"
+          }}>
+            <button
+              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+              style={{
+                padding: "8px 16px",
+                border: "1px solid var(--rp-border)",
+                borderRadius: "6px",
+                background: currentPage === 1 ? "var(--rp-panel-2)" : "var(--rp-panel)",
+                cursor: currentPage === 1 ? "not-allowed" : "pointer",
+                opacity: currentPage === 1 ? 0.5 : 1,
+                fontWeight: 500
+              }}
+            >
+              Previous
+            </button>
+            
+            <span style={{ color: "var(--rp-muted)", fontWeight: 500 }}>
+              Page {currentPage} of {totalPages}
+            </span>
+            
+            <button
+              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              disabled={currentPage === totalPages}
+              style={{
+                padding: "8px 16px",
+                border: "1px solid var(--rp-border)",
+                borderRadius: "6px",
+                background: currentPage === totalPages ? "var(--rp-panel-2)" : "var(--rp-panel)",
+                cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                opacity: currentPage === totalPages ? 0.5 : 1,
+                fontWeight: 500
+              }}
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Fee Details */}
@@ -850,8 +956,8 @@ function InvoiceModal({ fee, student, onClose, setError }) {
 
   const loadInvoiceData = async () => {
     try {
-      const response = await apiGet(`/accountant/fees/${fee.id}/invoice`);
-      setInvoiceData(response.data);
+      const data = await apiGet(`/accountant/fees/${fee.id}/invoice`);
+      setInvoiceData(data);
     } catch (err) {
       setError(err.message || "Failed to load invoice data");
     } finally {
@@ -860,7 +966,60 @@ function InvoiceModal({ fee, student, onClose, setError }) {
   };
 
   const handlePrint = () => {
-    window.print();
+    const printContent = document.getElementById('invoice-content');
+    const printWindow = window.open('', '', 'width=800,height=600');
+    
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Invoice - ${invoice.invoiceNumber}</title>
+          <style>
+            * {
+              margin: 0;
+              padding: 0;
+              box-sizing: border-box;
+            }
+            body {
+              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+              padding: 20mm;
+              background: white;
+              color: #1a1a1a;
+            }
+            h1 { font-size: 24px; font-weight: 700; color: #10b981; margin: 0 0 8px 0; }
+            h3 { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+            h4 { font-size: 14px; font-weight: 700; margin-bottom: 12px; }
+            p { margin: 0; line-height: 1.6; }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+            th { padding: 12px; text-align: left; font-size: 13px; font-weight: 600; background: #f3f4f6; border-bottom: 2px solid #e5e7eb; }
+            td { padding: 16px 12px; font-size: 14px; border-bottom: 1px solid #e5e7eb; }
+            .header { border-bottom: 2px solid #e5e7eb; padding-bottom: 20px; margin-bottom: 24px; }
+            .invoice-to { margin-bottom: 32px; }
+            .payment-info { padding: 16px; background: #f3f4f6; border-radius: 8px; margin-bottom: 24px; }
+            .footer { text-align: center; padding-top: 24px; border-top: 1px solid #e5e7eb; font-size: 12px; color: #6b7280; }
+            .text-muted { color: #6b7280; font-size: 13px; }
+            .text-right { text-align: right; }
+            .paid-badge { display: inline-block; margin-top: 8px; padding: 6px 12px; border-radius: 6px; background: #10b98120; color: #10b981; font-size: 12px; font-weight: 700; }
+            .total-row { border-top: 2px solid #e5e7eb; background: #10b98110; }
+            .total-amount { font-size: 20px; font-weight: 700; color: #10b981; }
+            @media print {
+              body { padding: 10mm; }
+            }
+          </style>
+        </head>
+        <body>
+          ${printContent.innerHTML}
+        </body>
+      </html>
+    `);
+    
+    printWindow.document.close();
+    printWindow.focus();
+    
+    setTimeout(() => {
+      printWindow.print();
+      printWindow.close();
+    }, 250);
   };
 
   if (loading) {

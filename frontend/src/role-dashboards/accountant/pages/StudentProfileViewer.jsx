@@ -1,4 +1,4 @@
-ï»¿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Search, User, Edit2, Save, X, Calendar, Phone, Mail, Hash, MapPin, Droplet, BookOpen, Shield } from "lucide-react";
 import { apiGet, apiPatch } from "../../../api.js";
 
@@ -163,7 +163,7 @@ export default function StudentProfileViewer({ setError, setMessage }) {
                     {student.name}
                   </div>
                   <div style={{ fontSize: "12px", color: "#666" }}>
-                    Roll: {student.rollNumber} â€¢ Class: {student.class}
+                    Roll: {student.rollNumber} • Class: {student.class}
                   </div>
                 </div>
               ))
@@ -180,7 +180,7 @@ export default function StudentProfileViewer({ setError, setMessage }) {
                   {selectedStudent.user?.firstName} {selectedStudent.user?.lastName}
                 </h3>
                 <div style={{ fontSize: "13px", color: "#666" }}>
-                  Roll: {selectedStudent.rollNumber} â€¢ Admission: {selectedStudent.admissionNumber}
+                  Roll: {selectedStudent.rollNumber} • Admission: {selectedStudent.admissionNumber}
                 </div>
               </div>
               {!editMode ? (
