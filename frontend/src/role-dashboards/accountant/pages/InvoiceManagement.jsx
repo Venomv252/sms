@@ -11,6 +11,7 @@ export default function InvoiceManagement({ setError, setMessage }) {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [showViewModal, setShowViewModal] = useState(false);
+  const [schoolInfo, setSchoolInfo] = useState(null);
 
   useEffect(() => {
     fetchInvoices();
@@ -21,6 +22,16 @@ export default function InvoiceManagement({ setError, setMessage }) {
       setLoading(true);
       const response = await apiGet(`/accountant/invoices?type=${filterType}`);
       setInvoices(response || []);
+      
+      // Store school information if available
+      if (response && typeof response === 'object' && response.data) {
+        setInvoices(response.data || []);
+        if (response.school) {
+          setSchoolInfo(response.school);
+        }
+      } else {
+        setInvoices(response || []);
+      }
     } catch (err) {
       setError(err.message || "Failed to fetch invoices");
     } finally {
@@ -56,7 +67,22 @@ export default function InvoiceManagement({ setError, setMessage }) {
   const handleViewInvoice = async (invoiceId) => {
     try {
       const response = await apiGet(`/accountant/invoices/${invoiceId}`);
-      setSelectedInvoice(response);
+      
+      // Handle response format
+      let invoiceData, school;
+      if (response && typeof response === 'object') {
+        if (response.data) {
+          invoiceData = response.data;
+          school = response.school;
+        } else {
+          invoiceData = response;
+        }
+      }
+      
+      setSelectedInvoice({
+        ...invoiceData,
+        school: school || schoolInfo // Use fetched school or cached school info
+      });
       setShowViewModal(true);
     } catch (err) {
       setError(err.message || "Failed to load invoice details");
@@ -645,7 +671,293 @@ function ViewInvoiceModal({ invoice, onClose }) {
   };
 
   const handlePrint = () => {
-    window.print();
+    // Create a new window for printing
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      alert('Please allow pop-ups to print invoices');
+      return;
+    }
+
+    // Get school information
+    const schoolName = invoice.school?.name || 'School Name';
+    const schoolAddress = invoice.school?.address || '';
+    const schoolCode = invoice.school?.code || '';
+
+    // Generate HTML content for printing
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>Invoice ${invoice.invoiceNumber}</title>
+        <style>
+          * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+          }
+          body {
+            font-family: Arial, sans-serif;
+            padding: 20mm;
+            background: white;
+            color: #000;
+          }
+          .school-header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 3px solid #333;
+          }
+          .school-name {
+            font-size: 32px;
+            font-weight: bold;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+          }
+          .school-details {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+          }
+          .school-code {
+            font-weight: 600;
+            color: #333;
+            margin-top: 4px;
+          }
+          .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #333;
+          }
+          .invoice-number {
+            font-size: 28px;
+            font-weight: bold;
+            margin-bottom: 10px;
+          }
+          .status-badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border: 2px solid #333;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+          }
+          .invoice-dates {
+            text-align: right;
+            font-size: 14px;
+            line-height: 1.8;
+          }
+          .section {
+            margin-bottom: 25px;
+          }
+          .section-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #666;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+          }
+          .client-box {
+            padding: 15px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+          }
+          .client-name {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+          }
+          .client-info {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+          }
+          th, td {
+            padding: 12px;
+            text-align: left;
+            border: 1px solid #333;
+          }
+          th {
+            background: #f5f5f5;
+            font-weight: bold;
+            font-size: 12px;
+            text-transform: uppercase;
+          }
+          td {
+            font-size: 13px;
+          }
+          .text-right {
+            text-align: right;
+          }
+          .text-center {
+            text-align: center;
+          }
+          .totals-box {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+          }
+          .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 14px;
+          }
+          .total-row.final {
+            padding-top: 15px;
+            margin-top: 10px;
+            border-top: 2px solid #333;
+            font-size: 18px;
+            font-weight: bold;
+          }
+          .payment-info {
+            margin-top: 25px;
+            padding: 15px;
+            background: #e8f5e9;
+            border: 1px solid #4caf50;
+            border-radius: 5px;
+          }
+          .payment-title {
+            font-weight: bold;
+            color: #2e7d32;
+            margin-bottom: 10px;
+            font-size: 14px;
+          }
+          .payment-detail {
+            font-size: 13px;
+            margin: 5px 0;
+          }
+          @media print {
+            body {
+              padding: 0;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="school-header">
+          <div class="school-name">${schoolName}</div>
+          <div class="school-details">
+            ${schoolAddress ? `<div>${schoolAddress}</div>` : ''}
+            ${schoolCode ? `<div class="school-code">School Code: ${schoolCode}</div>` : ''}
+          </div>
+        </div>
+
+        <div class="invoice-header">
+          <div>
+            <div class="invoice-number">${invoice.invoiceNumber}</div>
+            <span class="status-badge">${invoice.status}</span>
+          </div>
+          <div class="invoice-dates">
+            <div><strong>Invoice Date:</strong> ${new Date(invoice.invoiceDate).toLocaleDateString()}</div>
+            ${invoice.dueDate ? `<div><strong>Due Date:</strong> ${new Date(invoice.dueDate).toLocaleDateString()}</div>` : ''}
+            ${invoice.paidDate ? `<div style="color: #2e7d32;"><strong>Paid Date:</strong> ${new Date(invoice.paidDate).toLocaleDateString()}</div>` : ''}
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Bill To:</div>
+          <div class="client-box">
+            <div class="client-name">${invoice.clientName}</div>
+            <div class="client-info">
+              ${invoice.clientEmail ? `<div>${invoice.clientEmail}</div>` : ''}
+              ${invoice.clientPhone ? `<div>${invoice.clientPhone}</div>` : ''}
+              ${invoice.clientAddress ? `<div style="margin-top: 8px;">${invoice.clientAddress}</div>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">Description:</div>
+          <p style="font-size: 14px; line-height: 1.6;">${invoice.description}</p>
+          ${invoice.notes ? `
+            <div style="margin-top: 15px;">
+              <div class="section-title">Notes:</div>
+              <p style="font-size: 13px; color: #666; line-height: 1.6;">${invoice.notes}</p>
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="section">
+          <div class="section-title">Items:</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th class="text-center">Qty</th>
+                <th class="text-right">Unit Price</th>
+                <th class="text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${invoice.items.map(item => `
+                <tr>
+                  <td>${item.description}</td>
+                  <td class="text-center">${item.quantity}</td>
+                  <td class="text-right">₹${item.unitPrice.toFixed(2)}</td>
+                  <td class="text-right"><strong>₹${item.amount.toFixed(2)}</strong></td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="totals-box">
+          <div class="total-row">
+            <span>Subtotal:</span>
+            <strong>₹${invoice.subtotal.toFixed(2)}</strong>
+          </div>
+          <div class="total-row" style="color: #666;">
+            <span>Tax:</span>
+            <span>₹${invoice.taxAmount.toFixed(2)}</span>
+          </div>
+          <div class="total-row" style="color: #666;">
+            <span>Discount:</span>
+            <span>-₹${invoice.discountAmount.toFixed(2)}</span>
+          </div>
+          <div class="total-row final">
+            <span>Total Amount:</span>
+            <span>₹${invoice.totalAmount.toFixed(2)}</span>
+          </div>
+        </div>
+
+        ${(invoice.paymentMethod || invoice.transactionId) ? `
+          <div class="payment-info">
+            <div class="payment-title">Payment Information</div>
+            ${invoice.paymentMethod ? `<div class="payment-detail"><strong>Method:</strong> ${invoice.paymentMethod}</div>` : ''}
+            ${invoice.transactionId ? `<div class="payment-detail"><strong>Transaction ID:</strong> ${invoice.transactionId}</div>` : ''}
+            ${invoice.paymentReference ? `<div class="payment-detail"><strong>Reference:</strong> ${invoice.paymentReference}</div>` : ''}
+          </div>
+        ` : ''}
+      </body>
+      </html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    
+    // Wait for content to load, then print
+    printWindow.onload = function() {
+      printWindow.focus();
+      printWindow.print();
+      printWindow.onafterprint = function() {
+        printWindow.close();
+      };
+    };
   };
 
   return (
@@ -732,6 +1044,21 @@ function ViewInvoiceModal({ invoice, onClose }) {
         </div>
         
         <div className="invoice-print-content" style={{ padding: '32px', backgroundColor: '#ffffff' }}>
+          {/* School Header */}
+          {invoice.school && (
+            <div style={{ textAlign: 'center', marginBottom: '32px', paddingBottom: '20px', borderBottom: '3px solid #e5e7eb' }}>
+              <h1 style={{ margin: '0 0 8px 0', fontSize: '32px', fontWeight: 'bold', color: '#111827', textTransform: 'uppercase', letterSpacing: '1px' }}>
+                {invoice.school.name}
+              </h1>
+              {invoice.school.address && (
+                <div style={{ fontSize: '14px', color: '#6b7280', marginBottom: '4px' }}>{invoice.school.address}</div>
+              )}
+              {invoice.school.code && (
+                <div style={{ fontSize: '13px', color: '#374151', fontWeight: '600' }}>School Code: {invoice.school.code}</div>
+              )}
+            </div>
+          )}
+
           {/* Invoice Header */}
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '32px', paddingBottom: '20px', borderBottom: '2px solid #e5e7eb' }}>
             <div>
@@ -880,135 +1207,6 @@ function ViewInvoiceModal({ invoice, onClose }) {
             </button>
           </div>
         </div>
-
-        {/* Print-specific styles */}
-        <style>{`
-          @media print {
-            /* Force white background */
-            * {
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-            }
-            
-            html, body {
-              background: white !important;
-              margin: 0 !important;
-              padding: 0 !important;
-              height: auto !important;
-              overflow: visible !important;
-            }
-            
-            /* Hide everything except our modal */
-            body > *:not(.invoice-modal-overlay) {
-              display: none !important;
-            }
-            
-            /* Show and position modal for print */
-            .invoice-modal-overlay {
-              position: static !important;
-              background: white !important;
-              display: block !important;
-              padding: 0 !important;
-              height: auto !important;
-              overflow: visible !important;
-            }
-            
-            .invoice-view-modal {
-              position: static !important;
-              width: 100% !important;
-              max-width: 100% !important;
-              max-height: none !important;
-              height: auto !important;
-              overflow: visible !important;
-              box-shadow: none !important;
-              border-radius: 0 !important;
-              margin: 0 !important;
-              padding: 0 !important;
-              background: white !important;
-              display: block !important;
-            }
-            
-            /* Hide interactive elements */
-            .no-print,
-            .modal-close,
-            button,
-            .modal-header button {
-              display: none !important;
-            }
-            
-            /* Style the header for print */
-            .modal-header {
-              background: white !important;
-              border-bottom: 2px solid #333 !important;
-              padding: 10mm 0 !important;
-            }
-            
-            .modal-header h3 {
-              color: #000 !important;
-              font-size: 18pt !important;
-            }
-            
-            /* Content styling */
-            .invoice-print-content {
-              padding: 5mm !important;
-              background: white !important;
-            }
-            
-            /* Typography for print */
-            h1, h2 {
-              font-size: 20pt !important;
-              color: #000 !important;
-              margin: 0 0 5mm 0 !important;
-            }
-            
-            h3, h4 {
-              font-size: 12pt !important;
-              color: #333 !important;
-              margin: 3mm 0 2mm 0 !important;
-            }
-            
-            p, div, span, td, th {
-              font-size: 10pt !important;
-              color: #000 !important;
-              line-height: 1.4 !important;
-            }
-            
-            /* Table styling */
-            table {
-              width: 100% !important;
-              border-collapse: collapse !important;
-              margin: 3mm 0 !important;
-            }
-            
-            th, td {
-              border: 1px solid #333 !important;
-              padding: 2mm !important;
-              text-align: left !important;
-            }
-            
-            th {
-              background: #f5f5f5 !important;
-              font-weight: bold !important;
-            }
-            
-            /* Page settings */
-            @page {
-              size: A4 portrait;
-              margin: 15mm;
-            }
-            
-            /* Prevent page breaks */
-            table, 
-            .invoice-print-content > div {
-              page-break-inside: avoid !important;
-            }
-            
-            /* Spacing */
-            .invoice-print-content > div {
-              margin-bottom: 5mm !important;
-            }
-          }
-        `}</style>
       </div>
     </div>
   );

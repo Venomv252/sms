@@ -61,6 +61,12 @@ router.get("/invoices", async (req, res, next) => {
       take: 100 // Limit to last 100
     });
 
+    // Fetch school information
+    const school = schoolId ? await prisma.school.findUnique({
+      where: { id: schoolId },
+      select: { name: true, address: true, code: true }
+    }) : null;
+
     const formattedInvoices = invoices.map(invoice => ({
       id: invoice.id,
       invoiceNumber: invoice.invoiceNumber,
@@ -89,7 +95,12 @@ router.get("/invoices", async (req, res, next) => {
 
     return res.json({
       status: "success",
-      data: formattedInvoices
+      data: formattedInvoices,
+      school: school ? {
+        name: school.name,
+        address: school.address,
+        code: school.code
+      } : null
     });
   } catch (error) {
     next(error);
@@ -298,6 +309,12 @@ router.get("/invoices/:id", async (req, res, next) => {
       });
     }
 
+    // Fetch school information
+    const school = schoolId ? await prisma.school.findUnique({
+      where: { id: schoolId },
+      select: { name: true, address: true, code: true }
+    }) : null;
+
     return res.json({
       status: "success",
       data: {
@@ -330,7 +347,12 @@ router.get("/invoices/:id", async (req, res, next) => {
         })),
         createdAt: invoice.createdAt,
         updatedAt: invoice.updatedAt
-      }
+      },
+      school: school ? {
+        name: school.name,
+        address: school.address,
+        code: school.code
+      } : null
     });
   } catch (error) {
     next(error);
