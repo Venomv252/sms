@@ -18,6 +18,7 @@ import {
   Bell,
   Settings,
   School,
+  Shield,
   ShieldCheck,
   Trash2,
   UserRound,
@@ -44,6 +45,7 @@ import RoleSidebar from "../components/RoleSidebar.jsx";
 import CredentialDisplay from "../components/CredentialDisplay.jsx";
 import SuperAdminDeleteConfirmation from "../components/SuperAdminDeleteConfirmation.jsx";
 import { SuperAdminNotifications, SuperAdminSettings, SuperAdminIssues } from "./SuperAdminOperations.jsx";
+import SuperAdminAuditLogs from "./SuperAdminAuditLogs.jsx";
 import "./admin.css";
 import "./superadmin-zip-theme.css";
 
@@ -69,6 +71,7 @@ const NAV = [
   { id: "company-stats", label: "Company Stats", icon: Briefcase, group: "COMPANY", path: "/superadmin/company-stats" },
   { id: "notifications", label: "Notifications", icon: Bell, group: "PLATFORM", path: "/superadmin/notifications" },
   { id: "settings", label: "Platform settings", icon: Settings, group: "PLATFORM", path: "/superadmin/settings" },
+  { id: "audit-logs", label: "Audit Logs", icon: Shield, group: "OVERSIGHT", path: "/superadmin/audit-logs" },
   { id: "statistics", label: "Platform statistics", icon: BarChart3, group: "OVERSIGHT", path: "/superadmin/statistics" },
   { id: "health", label: "System health", icon: Activity, group: "OVERSIGHT", path: "/superadmin/health" },
   { id: "issues", label: "Issue tracking", icon: AlertTriangle, group: "OVERSIGHT", path: "/superadmin/issues" },
@@ -2027,6 +2030,7 @@ export default function SuperAdminDashboard() {
           <Route path="notifications" element={<SuperAdminNotifications />} />
           <Route path="settings" element={<SuperAdminSettings />} />
           <Route path="issues" element={<SuperAdminIssues />} />
+          <Route path="audit-logs" element={<SuperAdminAuditLogs />} />
 
           {/* Health Route */}
           <Route path="health" element={

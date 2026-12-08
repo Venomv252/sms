@@ -6,6 +6,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import prisma from "../config/prisma.js";
 import { auth, allowRoles } from "../middleware/auth.js";
 import config from "../config/config.js";
+import auditLog from "../services/auditLog.service.js";
 
 const router = Router();
 router.use(auth);
@@ -759,7 +760,7 @@ router.post("/directors", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
     });
 
     if (existingUser) {
-      return res.status(409).json({
+      return res.status(400).json({
         message: "Username already exists",
       });
     }
@@ -814,6 +815,9 @@ router.post("/directors", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
           })),
         });
       }
+
+      // Audit log - Director creation
+      await auditLog.logDirectorCreate(req, created, uniqueSchoolIds, tx);
 
       return created;
     });
@@ -881,6 +885,9 @@ router.post("/schools", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
       },
     });
 
+    // Audit log - School creation
+    await auditLog.logSchoolCreate(req, school);
+
     res.status(201).json({ data: school });
   } catch (error) {
     if (error.code === "P2002") {
@@ -903,6 +910,18 @@ router.patch(
   async (req, res, next) => {
     try {
       const { name, code, address } = req.body ?? {};
+      
+      // Fetch the existing school for audit log
+      const existingSchool = await prisma.school.findUnique({
+        where: { id: req.params.schoolId },
+      });
+
+      if (!existingSchool) {
+        return res.status(404).json({
+          message: "School not found",
+        });
+      }
+
       const data = {};
 
       if (typeof name === "string") {
@@ -940,12 +959,15 @@ router.patch(
         });
       }
 
-      res.json({
-        data: await prisma.school.update({
-          where: { id: req.params.schoolId },
-          data,
-        }),
+      const updatedSchool = await prisma.school.update({
+        where: { id: req.params.schoolId },
+        data,
       });
+
+      // Audit log - School update
+      await auditLog.logSchoolUpdate(req, existingSchool, updatedSchool);
+
+      res.json({ data: updatedSchool });
     } catch (error) {
       if (error.code === "P2002") {
         return res.status(409).json({
@@ -973,8 +995,27 @@ router.delete(
   allowRoles("SUPER_ADMIN"),
   async (req, res, next) => {
     try {
+      // Fetch school details before deletion for audit log
+      const schoolToDelete = await prisma.school.findUnique({
+        where: { id: req.params.schoolId },
+        select: { id: true, name: true, code: true, address: true },
+      });
+
+      if (!schoolToDelete) {
+        return res.status(404).json({
+          message: "School not found",
+        });
+      }
+
       const summary = await prisma.$transaction(
-        (tx) => deleteSchoolAndData(tx, req.params.schoolId),
+        async (tx) => {
+          const result = await deleteSchoolAndData(tx, req.params.schoolId);
+          
+          // Audit log - School deletion
+          await auditLog.logSchoolDelete(req, schoolToDelete, result, tx);
+
+          return result;
+        },
         { timeout: 30000 }
       );
 
@@ -1007,15 +1048,22 @@ router.patch(
   allowRoles("SUPER_ADMIN"),
   async (req, res, next) => {
     try {
-      const existing = await prisma.user.findFirst({
+      const existingDirector = await prisma.user.findFirst({
         where: {
           id: req.params.directorId,
           role: "DIRECTOR",
         },
-        select: { id: true },
+        select: { 
+          id: true, 
+          firstName: true,
+          lastName: true,
+          username: true,
+          email: true,
+          ownedSchools: { select: { schoolId: true } },
+        },
       });
 
-      if (!existing) {
+      if (!existingDirector) {
         return res.status(404).json({
           message: "Director not found",
         });
@@ -1094,7 +1142,7 @@ router.patch(
       const director = await prisma.$transaction(async (tx) => {
         if (Object.keys(data).length) {
           await tx.user.update({
-            where: { id: existing.id },
+            where: { id: existingDirector.id },
             data,
           });
         }
@@ -1119,21 +1167,21 @@ router.patch(
           }
 
           await tx.directorSchool.deleteMany({
-            where: { directorId: existing.id },
+            where: { directorId: existingDirector.id },
           });
 
           if (uniqueSchoolIds.length) {
             await tx.directorSchool.createMany({
               data: uniqueSchoolIds.map((schoolId) => ({
-                directorId: existing.id,
+                directorId: existingDirector.id,
                 schoolId,
               })),
             });
           }
         }
 
-        return tx.user.findUnique({
-          where: { id: existing.id },
+        const updatedDirector = await tx.user.findUnique({
+          where: { id: existingDirector.id },
           select: {
             id: true,
             firstName: true,
@@ -1143,6 +1191,18 @@ router.patch(
             role: true,
           },
         });
+
+        // Audit log - Director update
+        await auditLog.logDirectorUpdate(
+          req, 
+          existingDirector, 
+          updatedDirector, 
+          existingDirector.ownedSchools.map(s => s.schoolId),
+          schoolIds,
+          tx
+        );
+
+        return updatedDirector;
       });
 
       res.json({ data: director });
@@ -1172,7 +1232,13 @@ router.delete(
           id: req.params.directorId,
           role: "DIRECTOR",
         },
-        select: { id: true },
+        select: { 
+          id: true,
+          firstName: true,
+          lastName: true,
+          username: true,
+          email: true,
+        },
       });
 
       if (!director) {
@@ -1184,6 +1250,9 @@ router.delete(
       await prisma.user.delete({
         where: { id: director.id },
       });
+
+      // Audit log - Director deletion
+      await auditLog.logDirectorDelete(req, director);
 
       res.json({
         message:
@@ -3237,7 +3306,12 @@ router.post("/superadmin/notifications", allowRoles("SUPER_ADMIN"), async (req, 
     if (!title || title.length > 140) return res.status(400).json({ message: "Title is required and must be at most 140 characters." });
     if (!message || message.length > 4000) return res.status(400).json({ message: "Message is required and must be at most 4000 characters." });
     if (!["INFO", "SUCCESS", "WARNING", "ERROR"].includes(type)) return res.status(400).json({ message: "Invalid notification type." });
+    
     const notification = await prisma.platformNotification.create({ data: { title, message, type, createdBy: req.user.id } });
+
+    // Audit log - Notification creation
+    await auditLog.logNotificationCreate(req, notification);
+
     res.status(201).json({ data: notification });
   } catch (error) { next(error); }
 });
@@ -3255,7 +3329,21 @@ router.patch("/superadmin/notifications/:id/read", allowRoles("SUPER_ADMIN"), as
 
 router.delete("/superadmin/notifications/:id", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
   try {
+    // Fetch notification before deletion for audit log
+    const notification = await prisma.platformNotification.findUnique({ 
+      where: { id: req.params.id },
+      select: { id: true, title: true, type: true, message: true },
+    });
+
+    if (!notification) {
+      return res.status(404).json({ message: "Notification not found." });
+    }
+
     await prisma.platformNotification.delete({ where: { id: req.params.id } });
+
+    // Audit log - Notification deletion
+    await auditLog.logNotificationDelete(req, notification);
+
     res.json({ message: "Notification deleted." });
   } catch (error) { next(error); }
 });
@@ -3289,11 +3377,19 @@ router.put("/superadmin/settings/:key", allowRoles("SUPER_ADMIN"), async (req, r
     if (!definition) return res.status(404).json({ message: "Unknown platform setting." });
     if (typeof value !== typeof definition.value) return res.status(400).json({ message: `Invalid value type for ${key}.` });
     if (key === "platformName" && (!value.trim() || value.length > 100)) return res.status(400).json({ message: "Platform name must contain 1–100 characters." });
+    
+    // Get existing value for audit log
+    const existingSetting = await prisma.platformSetting.findUnique({ where: { key } });
+    
     const setting = await prisma.platformSetting.upsert({
       where: { key },
       update: { value, updatedBy: req.user.id },
       create: { ...definition, value, updatedBy: req.user.id },
     });
+
+    // Audit log - Platform setting update
+    await auditLog.logSettingUpdate(req, key, existingSetting?.value, value);
+
     res.json({ data: setting });
   } catch (error) { next(error); }
 });
@@ -3332,6 +3428,17 @@ router.get("/superadmin/issues", allowRoles("SUPER_ADMIN"), async (req, res, nex
 router.patch("/superadmin/issues/:id", allowRoles("SUPER_ADMIN"), async (req, res, next) => {
   try {
     const { status, severity, resolution } = req.body || {};
+    
+    // Fetch existing issue for audit log
+    const existingIssue = await prisma.platformIssue.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, title: true, status: true, severity: true, resolution: true },
+    });
+
+    if (!existingIssue) {
+      return res.status(404).json({ message: "Issue not found." });
+    }
+
     const data = {};
     if (status !== undefined) {
       if (!["OPEN", "IN_PROGRESS", "RESOLVED", "IGNORED"].includes(status)) return res.status(400).json({ message: "Invalid issue status." });
@@ -3348,7 +3455,16 @@ router.patch("/superadmin/issues/:id", allowRoles("SUPER_ADMIN"), async (req, re
       data.resolution = resolution.trim();
     }
     if (!Object.keys(data).length) return res.status(400).json({ message: "No valid issue updates supplied." });
-    const issue = await prisma.platformIssue.update({ where: { id: req.params.id }, data, include: { school: { select: { id: true, name: true, code: true } } } });
+    
+    const issue = await prisma.platformIssue.update({ 
+      where: { id: req.params.id }, 
+      data, 
+      include: { school: { select: { id: true, name: true, code: true } } } 
+    });
+
+    // Audit log - Issue update
+    await auditLog.logIssueUpdate(req, existingIssue, issue);
+
     res.json({ data: issue });
   } catch (error) { next(error); }
 });

@@ -334,6 +334,7 @@ async function requestPasswordReset(identifier) {
 
   return { 
     success: true,
+    userId: user.id, // Return userId for audit logging
     // In development, return the token for testing
     ...(process.env.NODE_ENV === 'development' ? { resetToken } : {}),
   };
@@ -418,5 +419,5 @@ async function resetPassword(token, newPassword, confirmPassword) {
     where: { userId: resetToken.userId },
   });
 
-  return { success: true };
+  return { success: true, userId: resetToken.userId }; // Return userId for audit logging
 }

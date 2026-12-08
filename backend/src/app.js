@@ -29,6 +29,7 @@ import classesRoutes from "./routes/classes.routes.js";
 import subjectsRoutes from "./routes/subjects.routes.js";
 import substituteAssignmentsRoutes from "./routes/substitute-assignments.routes.js";
 import sportsRoutes from "./routes/sports.routes.js";
+import auditLogsRoutes from "./routes/auditLogs.routes.js";
 
 import errorHandler from "./middleware/errorHandler.js";
 import prisma from "./config/prisma.js";
@@ -149,6 +150,7 @@ app.use("/api/classes", classesRoutes);
 app.use("/api/subjects", subjectsRoutes);
 app.use("/api/substitute-assignments", substituteAssignmentsRoutes);
 app.use("/api/sports", sportsRoutes);
+app.use("/api/audit-logs", auditLogsRoutes); // Audit logs (Super Admin only)
 
 // 404 handler
 app.use((req, res) => {

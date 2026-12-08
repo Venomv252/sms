@@ -1,4 +1,5 @@
 import authService from "../services/auth.service.js";
+import auditLog from "../services/auditLog.service.js";
 import {
   setAuthCookies,
   clearAuthCookies,
@@ -37,11 +38,17 @@ const register = async (req, res, next) => {
 };
 
 const login = async (req, res, next) => {
+  let username; // Declare at function scope for error handling
+  
   try {
-    const { username, password } = req.body ?? {};
+    username = req.body?.username;
+    const password = req.body?.password;
     const deviceInfo = getDeviceFingerprint(req);
     
     const result = await authService.login(username, password, deviceInfo);
+    
+    // Audit log - Successful login
+    await auditLog.logLoginSuccess(req, result.user);
     
     // Set httpOnly cookies for same-origin deployments
     setAuthCookies(res, result.accessToken, result.refreshToken);
@@ -56,7 +63,12 @@ const login = async (req, res, next) => {
         refreshToken: result.refreshToken
       } 
     });
-  } catch (error) { 
+  } catch (error) {
+    // Audit log - Failed login attempt
+    if (username) {
+      await auditLog.logLoginFailure(req, username, error.message);
+    }
+    
     next(error); 
   }
 };
@@ -193,6 +205,11 @@ const logout = async (req, res, next) => {
       await revokeRefreshToken(tokenHash);
     }
     
+    // Audit log - Logout
+    if (req.user) {
+      await auditLog.logUserLogout(req, req.user);
+    }
+    
     // Clear cookies
     clearAuthCookies(res);
     
@@ -211,6 +228,9 @@ const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body ?? {};
     await authService.changePassword(req.user.id, currentPassword, newPassword);
+    
+    // Audit log - Password change
+    await auditLog.logUserPasswordChange(req, req.user);
     
     // Invalidate all user sessions on password change
     await invalidateAllUserSessions(req.user.id);
@@ -266,6 +286,11 @@ const requestPasswordReset = async (req, res, next) => {
     const { identifier } = req.body ?? {};
     const result = await authService.requestPasswordReset(identifier);
     
+    // Audit log - Password reset request (only if user found)
+    if (result?.userId) {
+      await auditLog.logUserPasswordResetRequest(req, result.userId, identifier);
+    }
+    
     // Always return success for security (don't reveal if user exists)
     res.status(200).json({ 
       status: "success", 
@@ -280,7 +305,13 @@ const requestPasswordReset = async (req, res, next) => {
 const resetPassword = async (req, res, next) => {
   try {
     const { token, newPassword, confirmPassword } = req.body ?? {};
-    await authService.resetPassword(token, newPassword, confirmPassword);
+    const result = await authService.resetPassword(token, newPassword, confirmPassword);
+    
+    // Audit log - Password reset completion
+    if (result?.userId) {
+      const mockReq = { ...req, user: { id: result.userId } };
+      await auditLog.logUserPasswordReset(mockReq);
+    }
     
     res.status(200).json({ 
       status: "success", 

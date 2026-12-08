@@ -77,8 +77,17 @@ enum AuditAction {
   DELETE
   LOGIN
   LOGOUT
+  LOGIN_FAILED
+  PASSWORD_CHANGE
+  PASSWORD_RESET
+  PASSWORD_RESET_REQUEST
+  SESSION_REVOKED
   APPROVE
   REJECT
+  SUSPEND
+  ACTIVATE
+  ACCESS_DENIED
+  EXPORT
 }
 
 enum InvoiceType {
@@ -654,24 +663,52 @@ model MaintenanceRequest {
   @@map("maintenance_requests")
 }
 
-// Audit Log for security and compliance
+// Audit Log for security and compliance (Enhanced for production)
 model AuditLog {
-  id          String      @id @default(uuid())
-  userId      String      // Who performed the action
-  schoolId    String?     // Which school (null for platform-level actions)
-  action      AuditAction
-  entityType  String?     // User, Student, Fee, Notice, etc.
-  entityId    String?     // ID of the affected record
-  changes     Json?       // Before/after values
-  ipAddress   String?
-  userAgent   String?
-  createdAt   DateTime    @default(now())
+  id               String      @id @default(uuid())
+  
+  // Actor information (captured at time of action)
+  actorUserId      String      // Who performed the action
+  actorName        String      // Snapshot: firstName + lastName at time of action
+  actorRole        String      // Snapshot: role at time of action
+  actorEmail       String?     // Snapshot: email at time of action
+  
+  // Context
+  schoolId         String?     // Which school (null for platform-level actions)
+  action           AuditAction
+  module           String?     // e.g., "SCHOOL", "USER", "FEE", "AUTHENTICATION", "SETTINGS"
+  entityType       String?     // e.g., "School", "User", "Director", "PlatformSetting"
+  entityId         String?     // ID of the affected record
+  
+  // Description
+  description      String      // Human-readable description of the action
+  
+  // State snapshots (sensitive data sanitized before storage)
+  beforeState      Json?       // State before the action
+  afterState       Json?       // State after the action
+  
+  // Request metadata
+  ipAddress        String?
+  userAgent        String?
+  requestId        String?     // Correlation ID for tracing requests
+  
+  // Status
+  status           String      @default("SUCCESS") // SUCCESS or FAILURE
+  errorMessage     String?     // Error details if status is FAILURE
+  
+  // Timestamp
+  createdAt        DateTime    @default(now())
 
   school School? @relation(fields: [schoolId], references: [id], onDelete: Cascade)
 
-  @@index([schoolId, createdAt])
-  @@index([userId, createdAt])
+  @@index([createdAt(sort: Desc)])
+  @@index([actorUserId, createdAt(sort: Desc)])
+  @@index([schoolId, createdAt(sort: Desc)])
+  @@index([action, createdAt(sort: Desc)])
+  @@index([module, createdAt(sort: Desc)])
   @@index([entityType, entityId])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([actorRole, createdAt(sort: Desc)])
   @@map("audit_logs")
 }
 
